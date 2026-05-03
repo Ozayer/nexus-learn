@@ -17,7 +17,7 @@ init_session_state()
 init_database()
 
 # Set page configuration
-st.set_page_config(page_title="APUOPE-RE", layout="wide")
+st.set_page_config(page_title="Nexus Learn", layout="wide")
 
 # Sidebar Navigation and Authentication
 if st.session_state["logged_in"]:
@@ -42,7 +42,7 @@ st.markdown("""
         text-align: left; /* Optional: Center align */
     }
     </style>
-    <div class="big-title">Smart Teaching Assistant for RE</div>
+    <div class="big-title">Nexus Learn</div>
 """, unsafe_allow_html=True)
 
 # Sidebar navigation
