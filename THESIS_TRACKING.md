@@ -240,6 +240,8 @@ User Upload (PDF / Audio / Video)
 | 2025 | Generalize beyond RE domain | Broader thesis impact, more applicable |
 | 2025 | Use local LLM (Ollama) | Budget-friendly, privacy, thesis novelty |
 | 2025 | ChromaDB as vector store | Local, no infrastructure needed, easy Python integration |
+| 2025 | Renamed project to Nexus Learn | Domain-agnostic name, clean break from RE-specific branding |
+| 2025 | Moved repo to github.com/Ozayer/nexus-learn | Personal ownership, fresh history without leaked API keys |
 | TBD | Audio/Video support | Exploratory — include if time permits |
 | TBD | Adaptive difficulty | Could merge with Option 2 ideas |
 
