@@ -137,7 +137,7 @@ def get_all_feedback():
     return feedback
 
 def init_quiz_results_table():
-    """Initialize the quiz results table in the database."""
+    """Initialize the quiz results and per-question tables."""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
@@ -151,29 +151,100 @@ def init_quiz_results_table():
             submitted_at TEXT NOT NULL
         )
     ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS quiz_questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            quiz_result_id INTEGER NOT NULL,
+            student_id INTEGER NOT NULL,
+            lecture_name TEXT NOT NULL,
+            difficulty TEXT NOT NULL,
+            question_text TEXT NOT NULL,
+            bloom_level TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            is_correct INTEGER NOT NULL,
+            submitted_at TEXT NOT NULL,
+            FOREIGN KEY (quiz_result_id) REFERENCES quiz_results(id)
+        )
+    ''')
     conn.commit()
     conn.close()
 
 
 def save_quiz_result(student_id, lecture_name, difficulty, score, total_questions):
-    """
-    Save a student's quiz result into the database.
-
-    Args:
-        student_id (int): ID of the student.
-        lecture_name (str): Name of the lecture PDF.
-        difficulty (str): Difficulty level of the quiz.
-        score (int): Student's score.
-        total_questions (int): Total number of questions in the quiz.
-    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
         INSERT INTO quiz_results (student_id, lecture_name, difficulty, score, total_questions, submitted_at)
         VALUES (?, ?, ?, ?, ?, ?)
-    ''', (student_id, lecture_name, difficulty, score, total_questions, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    ''', (student_id, lecture_name, difficulty, score, total_questions,
+          datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    conn.commit()
+    result_id = cursor.lastrowid
+    conn.close()
+    return result_id
+
+
+def save_quiz_questions(quiz_result_id, student_id, lecture_name, difficulty, questions, feedback):
+    """
+    Save per-question results with bloom_level and topic for evaluation metrics.
+
+    Args:
+        quiz_result_id: FK to quiz_results table.
+        questions: List of question dicts (with bloom_level, topic).
+        feedback: Dict of {idx: 'Correct' | 'Incorrect...'} from evaluate_quiz.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for idx, q in enumerate(questions):
+        is_correct = 1 if feedback.get(idx, "").startswith("Correct") else 0
+        cursor.execute('''
+            INSERT INTO quiz_questions
+            (quiz_result_id, student_id, lecture_name, difficulty, question_text, bloom_level, topic, is_correct, submitted_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (quiz_result_id, student_id, lecture_name, difficulty,
+              q.get("question", ""), q.get("bloom_level", "remember"),
+              q.get("topic", "general"), is_correct, now))
     conn.commit()
     conn.close()
+
+
+def get_bloom_distribution(lecture_name=None):
+    """Return count of correct/incorrect per Bloom's level."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    if lecture_name:
+        cursor.execute('''
+            SELECT bloom_level, is_correct, COUNT(*) FROM quiz_questions
+            WHERE lecture_name = ? GROUP BY bloom_level, is_correct
+        ''', (lecture_name,))
+    else:
+        cursor.execute('''
+            SELECT bloom_level, is_correct, COUNT(*) FROM quiz_questions
+            GROUP BY bloom_level, is_correct
+        ''')
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
+
+def get_topic_performance(student_id=None):
+    """Return avg score per topic, optionally filtered by learner."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    if student_id:
+        cursor.execute('''
+            SELECT topic, AVG(is_correct) * 100 FROM quiz_questions
+            WHERE student_id = ? GROUP BY topic ORDER BY AVG(is_correct) ASC
+        ''', (student_id,))
+    else:
+        cursor.execute('''
+            SELECT topic, AVG(is_correct) * 100 FROM quiz_questions
+            GROUP BY topic ORDER BY AVG(is_correct) ASC
+        ''')
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
 
 
 def get_student_quiz_results(student_id):

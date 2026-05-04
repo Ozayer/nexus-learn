@@ -204,12 +204,12 @@ User Upload (PDF / Audio / Video)
 ### Phase 6 — Quiz Evaluation Metrics (Thesis Contribution)
 | Task | Status | Notes |
 |---|---|---|
-| Per-question difficulty tracking | ⬜ Todo | |
-| Per-topic performance breakdown | ⬜ Todo | |
-| Bloom's taxonomy level tagging for questions | ⬜ Todo | |
-| Student weak-area identification | ⬜ Todo | |
-| Trainer dashboard with real analytics | ⬜ Todo | Replace dummy data |
-| Quiz score trend over time (per learner) | ⬜ Todo | |
+| Per-question difficulty tracking | ✅ Done | bloom_level + topic per question |
+| Per-topic performance breakdown | ✅ Done | get_topic_performance() |
+| Bloom's taxonomy level tagging for questions | ✅ Done | LLM assigns level at generation time |
+| Learner weak-area identification | ✅ Done | Topics < 60% flagged in quiz page |
+| Trainer dashboard with real analytics | ✅ Done | Bloom's chart + topic table |
+| Quiz score trend over time (per learner) | ⬜ Todo | Future enhancement |
 
 ### Phase 7 — Evaluation & Thesis Writing
 | Task | Status | Notes |

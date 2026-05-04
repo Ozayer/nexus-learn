@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from db import get_lectures, get_all_quiz_results, get_student_quiz_results, get_all_feedback, get_all_assignments
+from db import get_lectures, get_all_quiz_results, get_student_quiz_results, get_all_feedback, get_all_assignments, get_bloom_distribution, get_topic_performance
 
 
 def dashboard():
@@ -64,3 +64,21 @@ def dashboard():
             st.dataframe(df[["Learner ID", "Lecture", "Difficulty", "Result", "Date"]], use_container_width=True)
         else:
             st.info("No quiz attempts yet.")
+
+        # Bloom's taxonomy distribution
+        bloom_rows = get_bloom_distribution()
+        if bloom_rows:
+            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Bloom's Taxonomy Distribution</h3>", unsafe_allow_html=True)
+            bloom_df = pd.DataFrame(bloom_rows, columns=["Bloom Level", "Correct", "Count"])
+            bloom_df["Status"] = bloom_df["Correct"].map({1: "Correct", 0: "Incorrect"})
+            pivot = bloom_df.pivot_table(index="Bloom Level", columns="Status", values="Count", fill_value=0)
+            st.bar_chart(pivot)
+
+        # Per-topic performance
+        topic_rows = get_topic_performance()
+        if topic_rows:
+            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Per-Topic Performance</h3>", unsafe_allow_html=True)
+            topic_df = pd.DataFrame(topic_rows, columns=["Topic", "Avg Score (%)"])
+            topic_df["Avg Score (%)"] = topic_df["Avg Score (%)"].round(1)
+            st.dataframe(topic_df, use_container_width=True)
+            st.bar_chart(topic_df.set_index("Topic"))

@@ -1,7 +1,7 @@
 import streamlit as st
 from rag import retrieve, build_context
 from quiz_handler import generate_quiz, evaluate_quiz
-from db import save_quiz_result, get_student_quiz_results, get_all_quiz_results, get_lectures
+from db import save_quiz_result, save_quiz_questions, get_student_quiz_results, get_all_quiz_results, get_lectures, get_topic_performance
 import pandas as pd
 
 
@@ -69,8 +69,10 @@ def quizzes():
                 score, total, feedback = evaluate_quiz(submitted_answers, st.session_state.correct_answers)
                 st.session_state.submitted = True
                 st.success(f"Quiz Submitted! Your Score: {score}/{total}")
-                save_quiz_result(student_id, st.session_state.selected_lecture,
-                                 st.session_state.difficulty, score, total)
+                result_id = save_quiz_result(student_id, st.session_state.selected_lecture,
+                                             st.session_state.difficulty, score, total)
+                save_quiz_questions(result_id, student_id, st.session_state.selected_lecture,
+                                    st.session_state.difficulty, st.session_state.quiz_questions, feedback)
                 st.session_state.feedback = feedback
 
         if st.session_state.get("submitted", False):
@@ -89,6 +91,20 @@ def quizzes():
                 st.write(f"**Score**: {result[2]}/{result[3]}")
                 st.write(f"**Date**: {result[4]}")
                 st.write("---")
+
+        # Weak area identification
+        topic_perf = get_topic_performance(student_id)
+        if topic_perf:
+            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Your Weak Areas</h3>", unsafe_allow_html=True)
+            import pandas as pd
+            df = pd.DataFrame(topic_perf, columns=["Topic", "Avg Score (%)"])
+            df["Avg Score (%)"] = df["Avg Score (%)"].round(1)
+            weak = df[df["Avg Score (%)"] < 60]
+            if weak.empty:
+                st.success("No weak areas detected — keep it up!")
+            else:
+                st.warning("Topics where you scored below 60%:")
+                st.dataframe(weak, use_container_width=True)
 
     elif role == "trainer":
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>All Learners' Quiz Results</h3>", unsafe_allow_html=True)

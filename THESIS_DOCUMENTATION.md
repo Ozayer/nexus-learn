@@ -251,17 +251,28 @@ User Upload (PDF / Audio / Video)
 **Goal:** Go beyond correct/incorrect — add structured evaluation aligned with learning theory.
 
 **What we did:**
-- [ ] Per-question difficulty tracking
-- [ ] Per-topic performance breakdown
-- [ ] Bloom's taxonomy level tagging for questions
-- [ ] Learner weak-area identification
-- [ ] Trainer dashboard with real data
+- [x] Bloom's taxonomy level tagging per question — LLM assigns `bloom_level` to each generated question
+- [x] Topic tagging per question — LLM assigns a short `topic` label derived from the material
+- [x] New `quiz_questions` DB table — stores per-question results (bloom_level, topic, is_correct)
+- [x] `save_quiz_questions()` — called on quiz submit, persists every question's outcome
+- [x] `get_bloom_distribution()` — returns correct/incorrect counts per Bloom's level
+- [x] `get_topic_performance()` — returns avg score per topic, filterable by learner
+- [x] Trainer dashboard — Bloom's distribution bar chart + per-topic performance table
+- [x] Learner quiz page — weak area identification (topics scoring below 60%)
+- [ ] Difficulty calibration: compare assigned difficulty vs actual performance *(future)*
 
 **Key decisions:**
-> *(Document how Bloom's levels were assigned, difficulty calibration approach)*
+- Bloom's levels mapped to difficulty: easy → remember/understand, medium → apply/analyze, hard → evaluate/create. This gives a natural alignment between quiz difficulty and cognitive depth.
+- LLM assigns both `bloom_level` and `topic` in the same generation call — no extra API call needed
+- `setdefault()` guards ensure missing fields never crash the app if the LLM omits them
+- Weak area threshold set at 60% — a common academic pass threshold, easy to adjust
+- `quiz_questions` table uses a FK to `quiz_results` for traceability, but queries work independently for analytics
 
 **Outcome:**
-> *(Document metrics collected, example dashboard screenshots, trainer feedback)*
+- Every quiz attempt now produces granular per-question data
+- Trainers can see which Bloom's levels learners struggle with across all materials
+- Learners see their own weak topics immediately after taking a quiz
+- Data is ready for thesis evaluation — can compare Bloom's distribution across difficulty levels
 
 ---
 
@@ -318,4 +329,4 @@ User Upload (PDF / Audio / Video)
 
 ---
 
-*Last updated: Phase 3 complete — real dashboard data, RE hardcoding removed, all roles and components consistent*
+*Last updated: Phase 6 complete — Bloom's taxonomy tagging, per-topic performance, weak area identification*

@@ -1,18 +1,27 @@
 import json
 from llm import chat
 
+BLOOM_LEVELS = ["remember", "understand", "apply", "analyze", "evaluate", "create"]
+
 
 def generate_quiz(context, difficulty):
     """
     Generate quiz questions grounded in RAG-retrieved context.
+    Each question includes a bloom_level and topic tag.
 
     Args:
-        context: Retrieved chunks from the RAG pipeline (not full PDF).
+        context: Retrieved chunks from the RAG pipeline.
         difficulty: 'easy', 'medium', or 'hard'.
 
     Returns:
         tuple: (list of question dicts, dict of correct answers)
     """
+    bloom_guidance = {
+        "easy": "remember, understand",
+        "medium": "apply, analyze",
+        "hard": "evaluate, create"
+    }
+
     prompt = f"""You are a teaching assistant. Based on the course material below, generate a quiz.
 
 Requirements:
@@ -20,6 +29,8 @@ Requirements:
 - easy: MCQ (single correct answer) and True/False only
 - medium: include MCQ with multiple correct answers
 - hard: complex MCQ and True/False variations
+- Tag each question with a bloom_level from: {bloom_guidance[difficulty]}
+- Tag each question with a short topic (2-4 words) derived from the material
 - Return ONLY a valid JSON array, no explanation, no markdown.
 
 Format:
@@ -28,7 +39,9 @@ Format:
     "question": "Question text",
     "type": "mcq_single | mcq_multiple | true_false",
     "options": ["Option1", "Option2", "Option3"],
-    "answer": "Correct answer or list of correct answers"
+    "answer": "Correct answer or list of correct answers",
+    "bloom_level": "remember | understand | apply | analyze | evaluate | create",
+    "topic": "short topic label"
   }}
 ]
 
@@ -39,7 +52,6 @@ Course Material:
         raw = chat([{"role": "user", "content": prompt}],
                    system="You are a quiz generator. Return only valid JSON.")
 
-        # Strip markdown code fences if present
         raw = raw.strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
@@ -47,6 +59,12 @@ Course Material:
                 raw = raw[4:]
 
         quiz_questions = json.loads(raw.strip())
+
+        # Ensure bloom_level and topic exist on every question
+        for q in quiz_questions:
+            q.setdefault("bloom_level", "remember")
+            q.setdefault("topic", "general")
+
         correct_answers = {idx: q["answer"] for idx, q in enumerate(quiz_questions)}
         return quiz_questions, correct_answers
 
