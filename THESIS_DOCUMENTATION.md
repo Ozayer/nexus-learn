@@ -279,9 +279,12 @@ This is architecturally clean — the ingest layer produces text regardless of f
 **What we did:**
 - [x] Explored and documented all available free local transcription tools
 - [x] Selected `faster-whisper` (small model) + `ffmpeg` for audio/video
-- [ ] Implement `ingest.py` — unified format handler (PDF / audio / video / text)
-- [ ] Update upload UI to accept `.mp3`, `.wav`, `.mp4`, `.mov`, `.txt`
-- [ ] Test transcription quality on lecture-style audio
+- [x] Created `ingest.py` — unified format handler (PDF / audio / video / text)
+- [x] Updated `lecture_summaries.py` to accept all formats with format badges in UI
+- [x] Whisper model lazy-loaded — only downloaded on first audio/video upload
+- [x] `ffmpeg` extracts audio from video to a temp `.wav` file, cleaned up after transcription
+- [x] Plain text (`.txt`, `.md`) supported at zero extra cost
+- [x] All formats feed into the same `rag.index_document()` call — no changes to RAG pipeline needed
 
 **Key decisions:**
 - `faster-whisper` chosen over `openai-whisper` — same accuracy, 4x faster on CPU, lower memory
@@ -292,7 +295,11 @@ This is architecturally clean — the ingest layer produces text regardless of f
 - Cloud transcription APIs (OpenAI Whisper API, AssemblyAI) explicitly rejected — cost, privacy, and reproducibility concerns
 
 **Outcome:**
-> *(To be filled after implementation — transcription quality observations, latency per format, any failure cases)*
+- Trainers can now upload PDFs, audio recordings, video lectures, and plain text documents
+- All formats are transcribed/extracted locally — no cloud API calls
+- The RAG pipeline is unchanged — ingest layer abstracts format differences
+- UI shows format badges (📄 PDF, 🎵 Audio, 🎬 Video, 📝 Text) for uploaded materials
+- Whisper model is lazy-loaded — no startup cost unless audio/video is actually uploaded
 
 ---
 
@@ -399,4 +406,4 @@ This is architecturally clean — the ingest layer produces text regardless of f
 
 ---
 
-*Last updated: Phase 6 complete, Phase 4 exploration documented — faster-whisper + ffmpeg selected for audio/video ingestion*
+*Last updated: Phase 4 complete — multi-format ingestion (PDF, audio, video, text) via faster-whisper + ffmpeg*

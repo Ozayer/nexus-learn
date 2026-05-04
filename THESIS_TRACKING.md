@@ -189,9 +189,9 @@ User Upload (PDF / Audio / Video)
 |---|---|---|---|
 | PDF upload | ✅ Done | — | Already working |
 | Explore free local transcription tools | ✅ Done | — | faster-whisper selected over openai-whisper, Vosk, cloud APIs |
-| Audio upload + transcription (faster-whisper) | ⬜ Todo | High | `faster-whisper` small model, fully local |
-| Video upload + transcript extraction | ⬜ Todo | High | ffmpeg (brew install) + faster-whisper |
-| Plain text / .txt support | ⬜ Todo | Very High | Zero new dependencies |
+| Audio upload + transcription (faster-whisper) | ✅ Done | High | `faster-whisper` small model, fully local |
+| Video upload + transcript extraction | ✅ Done | High | ffmpeg + faster-whisper |
+| Plain text / .txt support | ✅ Done | Very High | Zero new dependencies |
 | Web URL ingestion | ❌ Deferred | Medium | Out of thesis scope |
 
 ### Phase 5 — Practice Modes
