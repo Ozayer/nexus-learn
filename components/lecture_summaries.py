@@ -2,7 +2,8 @@ import streamlit as st
 import pandas as pd
 from db import init_db, save_to_db, get_lectures, delete_from_db
 from auth import has_role
-from datetime import datetime
+from pdf_extractor import extract_text_from_pdf
+from rag import index_document, delete_document
 import os
 
 # Ensure that the upload directory exists
@@ -28,10 +29,15 @@ def lecture_summaries():
                 f.write(uploaded_file.getbuffer())
 
             # Save lecture information to the database
-            save_to_db(uploaded_file.name, file_path)
+            lecture_id = save_to_db(uploaded_file.name, file_path)
 
-            # Display success message
-            st.markdown('<div class="upload-success">Uploaded successfully!</div>', unsafe_allow_html=True)
+            # Index the document for RAG
+            with st.spinner("Indexing document for RAG..."):
+                text = extract_text_from_pdf(file_path)
+                if text:
+                    index_document(str(lecture_id), text)
+
+            st.markdown('<div class="upload-success">Uploaded and indexed successfully!</div>', unsafe_allow_html=True)
 
     # Display uploaded lectures from the database
     st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Uploaded Lecture Summaries</h3>", unsafe_allow_html=True)
@@ -61,8 +67,9 @@ def lecture_summaries():
 
 # Delete uploaded lectures
 def delete_file(lecture_id, file_path):
-    """Delete a file and its database entry."""
+    """Delete a file, its database entry, and its RAG vectors."""
     if os.path.exists(file_path):
         os.remove(file_path)
     delete_from_db(lecture_id)
+    delete_document(str(lecture_id))
     st.success("Lecture deleted successfully!")

@@ -35,10 +35,12 @@ def init_db():
 def save_to_db(title, file_path):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("INSERT INTO lectures (title, upload_date, file_path) VALUES (?, ?, ?)", 
+    cursor.execute("INSERT INTO lectures (title, upload_date, file_path) VALUES (?, ?, ?)",
                    (title, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), file_path))
     conn.commit()
+    lecture_id = cursor.lastrowid
     conn.close()
+    return lecture_id
 
 def get_lectures():
     conn = sqlite3.connect(DB_PATH)

@@ -1,0 +1,104 @@
+"""
+RAG pipeline for Nexus Learn.
+Handles: chunking → embedding → ChromaDB storage → retrieval.
+Called on PDF upload (index) and at query time (retrieve).
+"""
+
+import os
+import chromadb
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from llm import embed
+
+CHROMA_DIR = os.getenv("CHROMA_DIR", "./chroma_store")
+CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", 500))
+CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", 50))
+TOP_K = int(os.getenv("TOP_K", 5))
+
+_client = None
+
+
+def _get_client():
+    global _client
+    if _client is None:
+        _client = chromadb.PersistentClient(path=CHROMA_DIR)
+    return _client
+
+
+def _collection(lecture_id: str):
+    """Get or create a ChromaDB collection for a specific lecture."""
+    return _get_client().get_or_create_collection(
+        name=f"lecture_{lecture_id}",
+        metadata={"hnsw:space": "cosine"}
+    )
+
+
+def index_document(lecture_id: str, text: str):
+    """
+    Chunk and embed a document, storing vectors in ChromaDB.
+    Called when a trainer uploads a PDF.
+
+    Args:
+        lecture_id: Unique identifier for the lecture (DB id as string).
+        text: Full extracted text from the PDF.
+    """
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP
+    )
+    chunks = splitter.split_text(text)
+    if not chunks:
+        return
+
+    collection = _collection(lecture_id)
+
+    # Clear existing chunks for this lecture before re-indexing
+    existing = collection.get()
+    if existing["ids"]:
+        collection.delete(ids=existing["ids"])
+
+    embeddings = [embed(chunk) for chunk in chunks]
+    ids = [f"{lecture_id}_chunk_{i}" for i in range(len(chunks))]
+
+    collection.add(documents=chunks, embeddings=embeddings, ids=ids)
+
+
+def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[str]:
+    """
+    Retrieve the most relevant chunks for a query from a lecture's collection.
+
+    Args:
+        lecture_id: The lecture to search within.
+        query: The user query or generation prompt.
+        top_k: Number of chunks to retrieve.
+
+    Returns:
+        List of relevant text chunks.
+    """
+    collection = _collection(lecture_id)
+    if collection.count() == 0:
+        return []
+
+    query_embedding = embed(query)
+    results = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=min(top_k, collection.count())
+    )
+    return results["documents"][0] if results["documents"] else []
+
+
+def delete_document(lecture_id: str):
+    """
+    Remove a lecture's ChromaDB collection when the PDF is deleted.
+
+    Args:
+        lecture_id: The lecture whose vectors should be removed.
+    """
+    try:
+        _get_client().delete_collection(f"lecture_{lecture_id}")
+    except Exception:
+        pass
+
+
+def build_context(chunks: list[str]) -> str:
+    """Join retrieved chunks into a single context string for the prompt."""
+    return "\n\n---\n\n".join(chunks)

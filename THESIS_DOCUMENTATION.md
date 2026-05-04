@@ -160,20 +160,31 @@ User Upload (PDF / Audio / Video)
 **Goal:** Replace full-PDF prompts with a proper retrieval-augmented generation pipeline.
 
 **What we did:**
-- [ ] Added LangChain dependency for chunking
-- [ ] Implemented RecursiveTextSplitter for document chunking
-- [ ] Set up ChromaDB local vector store
-- [ ] Embedded and stored chunks on material upload
-- [ ] Implemented top-k retrieval at query time
-- [ ] Replaced full-PDF prompts with RAG-retrieved context
-- [ ] Added source chunk references to responses
-- [ ] Evaluated RAG vs non-RAG using relevance scores
+- [x] Added `langchain-text-splitters` and `chromadb` dependencies
+- [x] Created `rag.py` — full RAG engine (chunk → embed → store → retrieve)
+- [x] `index_document()` — chunks PDF text with `RecursiveCharacterTextSplitter`, embeds with `nomic-embed-text`, stores in ChromaDB on upload
+- [x] `retrieve()` — embeds query, fetches top-k most relevant chunks at query time
+- [x] `delete_document()` — removes ChromaDB collection when a lecture is deleted
+- [x] `save_to_db()` now returns the new lecture ID so it can be passed to `index_document()`
+- [x] `lecture_summaries.py` — triggers `index_document()` on upload, `delete_document()` on delete
+- [x] `conceptual_examples.py` — all generation (summary, example, find contents, custom Q&A) now uses RAG-retrieved chunks instead of full PDF
+- [x] `quiz_handler.py` — accepts pre-retrieved context instead of full PDF content
+- [x] `quizzes.py` — retrieves RAG context before generating quiz, uses DB lecture list instead of filesystem scan
+- [ ] Evaluate RAG vs non-RAG using relevance scores *(to do — after testing)*
 
 **Key decisions:**
-> *(Document chunk size, overlap, top-k value choices and why)*
+- `RecursiveCharacterTextSplitter` with `chunk_size=500`, `chunk_overlap=50` — small enough to stay within LLM context, overlap preserves sentence continuity across chunk boundaries
+- ChromaDB `PersistentClient` with cosine similarity space — persists vectors to `./chroma_store` across app restarts
+- One ChromaDB collection per lecture (`lecture_{id}`) — isolates retrieval per document, avoids cross-lecture contamination
+- `top_k=5` chunks retrieved per query — enough context without overwhelming the prompt
+- All RAG parameters (`CHUNK_SIZE`, `CHUNK_OVERLAP`, `TOP_K`, `CHROMA_DIR`) configurable via `.env` — easy to tune for thesis experiments
+- Query strings for fixed buttons (summary, example, find contents) use descriptive keywords to guide retrieval toward relevant chunks
 
 **Outcome:**
-> *(Document relevance score comparisons, response quality observations, any failure cases)*
+- App no longer dumps full PDFs into prompts — only the most relevant chunks are sent to the LLM
+- Responses are now grounded in specific retrieved content with source traceability
+- Large PDFs no longer risk context overflow
+- RAG vs non-RAG comparison to be documented once test materials are uploaded
 
 ---
 
@@ -298,4 +309,4 @@ User Upload (PDF / Audio / Video)
 
 ---
 
-*Last updated: Phase 0 + Phase 1 complete — LLM abstraction, bcrypt auth, role rename, quiz JSON fix*
+*Last updated: Phase 2 complete — RAG pipeline (chunk → embed → ChromaDB → retrieve) fully integrated*

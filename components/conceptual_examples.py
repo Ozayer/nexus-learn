@@ -1,6 +1,6 @@
 import streamlit as st
 from db import get_lectures
-from pdf_extractor import extract_text_from_pdf
+from rag import retrieve, build_context
 from relevance_check import calculate_semantic_similarity, calculate_keyword_overlap, calculate_feedback_score
 from llm import chat
 import pandas as pd
@@ -8,18 +8,16 @@ import time
 
 
 def generate_content(prompt):
-    """Generate content using the unified LLM client."""
     try:
         return chat(
             [{"role": "user", "content": prompt}],
-            system="You are an assistant that generates conceptual examples, summaries, and key contents based on PDF content."
+            system="You are an assistant that generates conceptual examples, summaries, and key contents based on course material."
         )
     except Exception as e:
         return f"Error generating content: {e}"
 
 
 def typing_effect(text):
-    """Simulate a typing effect."""
     placeholder = st.empty()
     typed_text = ""
     for char in text:
@@ -33,95 +31,98 @@ def conceptual_examples():
     st.markdown("<h1 style='color: #4CAF50;'>Studying Lectures</h1>", unsafe_allow_html=True)
     st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Choose a lecture from the below list and study</h3>", unsafe_allow_html=True)
 
-    # Fetch lectures
     lectures = get_lectures()
     if not lectures:
-        st.write("No lecture summaries available.")
+        st.write("No lecture materials available.")
         return
 
     lecture_data = pd.DataFrame(lectures, columns=["ID", "Title", "Upload Date", "File Path"])
     lecture_titles = lecture_data["Title"].tolist()
     selected_lecture_title = st.selectbox("Select a lecture:", lecture_titles)
 
-    # Extract file path
-    selected_lecture_path = lecture_data.loc[lecture_data["Title"] == selected_lecture_title, "File Path"].values[0]
+    selected_row = lecture_data.loc[lecture_data["Title"] == selected_lecture_title].iloc[0]
+    lecture_id = str(selected_row["ID"])
 
-    # Extract PDF content
-    extracted_text = extract_text_from_pdf(selected_lecture_path)
-    if not extracted_text:
-        st.warning("Unable to extract content from this PDF. It might be image-based.")
-        return
-
-    # Initialize session state variables
     if "generated_content" not in st.session_state:
         st.session_state.generated_content = None
+    if "rag_context" not in st.session_state:
+        st.session_state.rag_context = None
     if "relevance_summary" not in st.session_state:
         st.session_state.relevance_summary = None
 
-    # Buttons for features
     col1, col2, col3 = st.columns(3)
+
     with col1:
         if st.button("Generate Conceptual Example"):
-            prompt = f"Generate a conceptual example based on the following content:\n\n{extracted_text}"
+            query = "conceptual example key concepts"
+            chunks = retrieve(lecture_id, query)
+            context = build_context(chunks)
+            st.session_state.rag_context = context
+            prompt = f"Generate a conceptual example based on the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
             typing_effect(st.session_state.generated_content)
 
     with col2:
         if st.button("Generate Summary"):
-            prompt = f"Generate a concise summary of the following content:\n\n{extracted_text}"
+            query = "main topics summary overview"
+            chunks = retrieve(lecture_id, query)
+            context = build_context(chunks)
+            st.session_state.rag_context = context
+            prompt = f"Generate a concise summary of the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
             typing_effect(st.session_state.generated_content)
 
     with col3:
         if st.button("Find Contents"):
-            prompt = f"List the key contents or sections in the following content:\n\n{extracted_text}"
+            query = "key sections topics contents"
+            chunks = retrieve(lecture_id, query)
+            context = build_context(chunks)
+            st.session_state.rag_context = context
+            prompt = f"List the key contents and sections from the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
             typing_effect(st.session_state.generated_content)
 
-    # Relevance Check Button
     if st.session_state.generated_content:
         st.markdown("### Check the Relevance of Generated Content")
         if st.button("Check Relevance"):
-            # Calculate relevance
-            semantic_score = calculate_semantic_similarity(extracted_text, st.session_state.generated_content)
-            keyword_overlap = calculate_keyword_overlap(extracted_text, st.session_state.generated_content)
-            feedback_score, _ = calculate_feedback_score(extracted_text, st.session_state.generated_content)
-
-            # Save to session state to avoid reset
+            context = st.session_state.rag_context or ""
+            semantic_score = calculate_semantic_similarity(context, st.session_state.generated_content)
+            keyword_overlap = calculate_keyword_overlap(context, st.session_state.generated_content)
+            feedback_score, _ = calculate_feedback_score(context, st.session_state.generated_content)
             st.session_state.relevance_summary = {
                 "Semantic Similarity": f"{semantic_score:.2f}",
                 "Keyword Overlap": f"{keyword_overlap:.2%}",
                 "LLM Feedback Score": feedback_score if feedback_score else "N/A"
             }
 
-        # Display relevance summary
         if st.session_state.relevance_summary:
             st.success("Relevance Check Summary:")
             for key, value in st.session_state.relevance_summary.items():
                 st.write(f"**{key}**: {value}")
 
-    # Custom prompt feature
-    st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Ask anything if you want to know more about the lecture:</h3>", unsafe_allow_html=True)
-    user_prompt = st.text_area("Enter your prompt here (related to the selected lecture):")
+    # Custom prompt — RAG-grounded
+    st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Ask anything about this lecture:</h3>", unsafe_allow_html=True)
+    user_prompt = st.text_area("Enter your question:")
     if st.button("Generate Custom Response"):
         if user_prompt.strip():
-            full_prompt = f"Based on the following content from the lecture titled '{selected_lecture_title}':\n\n{extracted_text}\n\n{user_prompt}"
+            chunks = retrieve(lecture_id, user_prompt)
+            context = build_context(chunks)
+            st.session_state.rag_context = context
+            full_prompt = f"Based on the following course material from '{selected_lecture_title}':\n\n{context}\n\nQuestion: {user_prompt}"
             st.session_state.generated_content = generate_content(full_prompt)
             st.session_state.relevance_summary = None
             typing_effect(st.session_state.generated_content)
         else:
-            st.warning("Please enter a custom prompt to generate a response.")
+            st.warning("Please enter a question.")
 
-    # Relevance Check for Custom Response
     if st.session_state.generated_content and st.button("Check Custom Response Relevance"):
-        semantic_score = calculate_semantic_similarity(extracted_text, st.session_state.generated_content)
-        keyword_overlap = calculate_keyword_overlap(extracted_text, st.session_state.generated_content)
-        feedback_score, _ = calculate_feedback_score(extracted_text, st.session_state.generated_content)
-
-        # Save to session state
+        context = st.session_state.rag_context or ""
+        semantic_score = calculate_semantic_similarity(context, st.session_state.generated_content)
+        keyword_overlap = calculate_keyword_overlap(context, st.session_state.generated_content)
+        feedback_score, _ = calculate_feedback_score(context, st.session_state.generated_content)
         st.session_state.relevance_summary = {
             "Semantic Similarity": f"{semantic_score:.2f}",
             "Keyword Overlap": f"{keyword_overlap:.2%}",

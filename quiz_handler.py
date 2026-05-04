@@ -2,9 +2,13 @@ import json
 from llm import chat
 
 
-def generate_quiz(pdf_content, difficulty):
+def generate_quiz(context, difficulty):
     """
-    Generate quiz questions grounded in the provided PDF content.
+    Generate quiz questions grounded in RAG-retrieved context.
+
+    Args:
+        context: Retrieved chunks from the RAG pipeline (not full PDF).
+        difficulty: 'easy', 'medium', or 'hard'.
 
     Returns:
         tuple: (list of question dicts, dict of correct answers)
@@ -29,7 +33,7 @@ Format:
 ]
 
 Course Material:
-{pdf_content}"""
+{context}"""
 
     try:
         raw = chat([{"role": "user", "content": prompt}],
