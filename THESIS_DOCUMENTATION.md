@@ -192,16 +192,25 @@ User Upload (PDF / Audio / Video)
 **Goal:** Make the platform domain-agnostic — usable for any training subject.
 
 **What we did:**
-- [ ] Removed RE-specific content from dashboard and progress tracking
-- [ ] Connected progress tracking to real quiz data
-- [ ] Renamed roles: teacher → trainer, student → learner
-- [ ] Added multi-domain material organization (tags/categories)
+- [x] Removed RE-specific hardcoded topics from `progress_tracking.py` — now reads real quiz results from DB
+- [x] Removed hardcoded dummy data from `dashboard.py` — now shows real stats (materials, quiz attempts, avg score, assignments, feedback count)
+- [x] Dashboard is role-aware: learners see their own progress, trainers see platform-wide overview
+- [x] `assignment.py` — replaced `openai.ChatCompletion.create()` with `llm.chat()`, assignment generation now RAG-grounded
+- [x] `feedback.py` — fixed `student`/`teacher` role checks to `learner`/`trainer`
+- [x] `assignment.py` — fixed `student`/`teacher` role checks to `learner`/`trainer`
+- [ ] Multi-domain material organization (tags/categories) — deferred, not critical for thesis scope
 
 **Key decisions:**
-> *(Document decisions and rationale here as we make them)*
+- Dashboard pulls live data from SQLite on every render — no caching needed at this scale
+- Progress tracking groups quiz results by lecture and difficulty — gives a meaningful per-topic breakdown without needing extra DB tables
+- Assignment generation now uses RAG context (same as study/quiz) — consistent grounding across all features
+- Tags/categories deferred — the app is already domain-agnostic by design; categories add UI complexity without thesis value
 
 **Outcome:**
-> *(Document what was removed/replaced, how the UI changed)*
+- Dashboard and progress tracking now reflect real learner activity
+- No RE-specific content remains anywhere in the UI
+- All four main features (study, quiz, assignment, feedback) use consistent `learner`/`trainer` roles
+- Assignment generation is RAG-grounded, not just title-based
 
 ---
 
@@ -309,4 +318,4 @@ User Upload (PDF / Audio / Video)
 
 ---
 
-*Last updated: Phase 2 complete — RAG pipeline (chunk → embed → ChromaDB → retrieve) fully integrated*
+*Last updated: Phase 3 complete — real dashboard data, RE hardcoding removed, all roles and components consistent*

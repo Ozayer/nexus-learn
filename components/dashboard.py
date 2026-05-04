@@ -1,49 +1,66 @@
 import streamlit as st
 import pandas as pd
-from datetime import datetime, timedelta
+from db import get_lectures, get_all_quiz_results, get_student_quiz_results, get_all_feedback, get_all_assignments
+
 
 def dashboard():
-    st.markdown("<h1 style='color: #4CAF50;'>Dashboard Overview</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #4CAF50;'>Dashboard</h1>", unsafe_allow_html=True)
 
-    # Overall Course Progress with dynamic color based on progress
-    st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Overall Course Progress</h3>", unsafe_allow_html=True)
-    overall_progress = 0.55  # Example progress percentage (55%)
-    progress_color = "#4CAF50" if overall_progress > 0.7 else "#FFC107" if overall_progress > 0.4 else "#F44336"
-    st.markdown(f"""
-        <div class="progress-bar">
-            <div class="progress-fill" style="width: {overall_progress * 100}%; background-color: {progress_color};"></div>
-        </div>
-    """, unsafe_allow_html=True)
+    user = st.session_state.get("user")
+    if not user:
+        return
 
-    # Quick Stats
-    st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Quick Stats</h3>", unsafe_allow_html=True)
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total Assignments", "4", "+1 since last week")
-    col2.metric("Upcoming Deadlines", "2", "-1 since last check")
-    col3.metric("Feedback Received", "85%", "+5% since last week")
+    role = user["role"]
+    user_id = user["id"]
 
-    # Assignment Deadlines with Expander and Filter
-    with st.expander("Upcoming Assignment Deadlines", expanded=True):
-        assignment_data = {
-            "Assignment": ["Lecture Summary Review", "Case Study Analysis", "Requirements Elicitation Report", "Project Planning Document"],
-            "Due Date": [
-                (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%d"),
-                (datetime.now() + timedelta(days=10)).strftime("%Y-%m-%d"),
-                (datetime.now() + timedelta(days=15)).strftime("%Y-%m-%d"),
-                (datetime.now() + timedelta(days=20)).strftime("%Y-%m-%d")
-            ]
-        }
-        assignment_df = pd.DataFrame(assignment_data)
-        st.table(assignment_df)
+    lectures = get_lectures()
+    total_materials = len(lectures)
 
-    # Important Notices
-    st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Important Notices</h3>", unsafe_allow_html=True)
-    with st.expander("Show Notices"):
-        st.markdown("""
-            <div class="important-notices">
-                <p class="notice-item">1. <strong>New Lecture Materials Available</strong>: Check the 'Lecture Summaries' section for recent updates.</p>
-                <p class="notice-item">2. <strong>Quiz Deadline</strong>: Complete your adaptive quizzes by the end of the week.</p>
-                <p class="notice-item">3. <strong>Feedback Reminder</strong>: Submit feedback on your recent learning materials to help improve the assistant.</p>
+    if role == "learner":
+        results = get_student_quiz_results(user_id)
+        total_quizzes = len(results)
+        avg_score = (
+            round(sum(r[2] / r[3] for r in results if r[3] > 0) / total_quizzes * 100, 1)
+            if total_quizzes > 0 else 0
+        )
+        progress = avg_score / 100
+
+        st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Overall Progress</h3>", unsafe_allow_html=True)
+        progress_color = "#4CAF50" if progress > 0.7 else "#FFC107" if progress > 0.4 else "#F44336"
+        st.markdown(f"""
+            <div style="background:#e0e0e0; border-radius:8px; height:24px; width:100%;">
+                <div style="width:{progress*100:.1f}%; background:{progress_color}; height:24px; border-radius:8px;"></div>
             </div>
+            <p style="margin-top:4px;">{progress*100:.1f}% average quiz score</p>
         """, unsafe_allow_html=True)
 
+        st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Quick Stats</h3>", unsafe_allow_html=True)
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Available Materials", total_materials)
+        col2.metric("Quizzes Taken", total_quizzes)
+        col3.metric("Avg Quiz Score", f"{avg_score}%")
+
+        if results:
+            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Recent Quiz Results</h3>", unsafe_allow_html=True)
+            df = pd.DataFrame(results, columns=["Lecture", "Difficulty", "Score", "Total", "Date"])
+            df["Result"] = df.apply(lambda r: f"{r['Score']}/{r['Total']}", axis=1)
+            st.dataframe(df[["Lecture", "Difficulty", "Result", "Date"]], use_container_width=True)
+
+    elif role == "trainer":
+        all_results = get_all_quiz_results()
+        all_feedback = get_all_feedback()
+        all_assignments = get_all_assignments()
+
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Total Materials", total_materials)
+        col2.metric("Quiz Attempts", len(all_results))
+        col3.metric("Assignments", len(all_assignments))
+        col4.metric("Feedback Received", len(all_feedback))
+
+        if all_results:
+            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Quiz Results Overview</h3>", unsafe_allow_html=True)
+            df = pd.DataFrame(all_results, columns=["Learner ID", "Lecture", "Difficulty", "Score", "Total", "Date"])
+            df["Result"] = df.apply(lambda r: f"{r['Score']}/{r['Total']}", axis=1)
+            st.dataframe(df[["Learner ID", "Lecture", "Difficulty", "Result", "Date"]], use_container_width=True)
+        else:
+            st.info("No quiz attempts yet.")

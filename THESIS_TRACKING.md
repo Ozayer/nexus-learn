@@ -178,11 +178,11 @@ User Upload (PDF / Audio / Video)
 ### Phase 3 — Generalization
 | Task | Status | Notes |
 |---|---|---|
-| Remove RE-specific content from dashboard/progress | 🔄 In progress | |
-| Make progress tracking pull from real quiz data | 🔄 In progress | |
+| Remove RE-specific content from dashboard/progress | ✅ Done | Real data from DB |
+| Make progress tracking pull from real quiz data | ✅ Done | Groups by lecture + difficulty |
 | Support any domain material (not just RE lectures) | ✅ Done | Domain-agnostic by design |
 | Rename roles: "teacher" → "trainer", "student" → "learner" | ✅ Done | Applied across all files |
-| Multi-domain material organization (tags/categories) | ⬜ Todo | |
+| Multi-domain material organization (tags/categories) | ❌ Deferred | Not critical for thesis scope |
 
 ### Phase 4 — Multi-Format Material Support (Exploratory)
 | Task | Status | Feasibility | Notes |

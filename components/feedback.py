@@ -10,7 +10,7 @@ def feedback():
     st.markdown("<h1 style='color: #4CAF50;'>Feedback</h1>", unsafe_allow_html=True)
 
     # Role-based feedback functionality
-    if has_role("student"):
+    if has_role("learner"):
         st.write("We value your feedback to enhance this learning assistant.")
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Submit Feedback (Anonymous)</h3>", unsafe_allow_html=True)
         feedback_text = st.text_area("Your Feedback", placeholder="Enter your feedback here...")
@@ -21,7 +21,7 @@ def feedback():
             else:
                 st.warning("Feedback cannot be empty.")
 
-    elif has_role("teacher"):
+    elif has_role("trainer"):
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>View Feedback</h3>", unsafe_allow_html=True)
         feedback_data = get_all_feedback()
 
