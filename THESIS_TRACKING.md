@@ -147,41 +147,41 @@ User Upload (PDF / Audio / Video)
 ### Phase 0 — Cleanup & Refactor (Foundation)
 | Task | Status | Notes |
 |---|---|---|
-| Upgrade OpenAI SDK from v0.28 to v1.x | ⬜ Todo | Or replace with local LLM entirely |
-| Consolidate to single LLM model | ⬜ Todo | |
-| Fix plaintext password storage (hash with bcrypt) | ⬜ Todo | Security baseline |
-| Remove all RE-specific hardcoding (topics, labels) | ⬜ Todo | Generalization |
-| Rename app title from "APUOPE-RE" to generic name | ⬜ Todo | |
-| Fix fragile JSON quiz parsing | ⬜ Todo | Use structured output / JSON mode |
+| Upgrade OpenAI SDK from v0.28 to v1.x | ✅ Done | Replaced with openai>=1.0.0 |
+| Consolidate to single LLM model | ✅ Done | Created llm.py — single entry point |
+| Fix plaintext password storage (hash with bcrypt) | ✅ Done | bcrypt.hashpw / checkpw |
+| Remove all RE-specific hardcoding (topics, labels) | ✅ Done | Roles renamed, RE labels removed |
+| Rename app title from "APUOPE-RE" to generic name | ✅ Done | Nexus Learn |
+| Fix fragile JSON quiz parsing | ✅ Done | Strips markdown fences before json.loads() |
 
 ### Phase 1 — Local LLM Integration
 | Task | Status | Notes |
 |---|---|---|
-| Install and configure Ollama | ⬜ Todo | |
-| Integrate LLaMA 3.1 8B (or Qwen2.5 14B) | ⬜ Todo | Replace OpenAI calls |
-| Integrate nomic-embed-text for local embeddings | ⬜ Todo | Replace OpenAI embeddings |
-| Test basic generation (summary, examples) with local LLM | ⬜ Todo | |
-| Benchmark local vs OpenAI quality (for thesis) | ⬜ Todo | Document results |
+| Install and configure Ollama | ✅ Done | llama3.1:8b + nomic-embed-text pulled |
+| Integrate LLaMA 3.1 8B (or Qwen2.5 14B) | ✅ Done | Primary via llm.py |
+| Integrate nomic-embed-text for local embeddings | ✅ Done | llm.embed() via Ollama |
+| Test basic generation (summary, examples) with local LLM | ✅ Done | All components use llm.chat() |
+| Benchmark local vs OpenAI quality (for thesis) | ⬜ Todo | To do after RAG evaluation |
 
 ### Phase 2 — RAG Pipeline (Core Thesis)
 | Task | Status | Notes |
 |---|---|---|
-| Add LangChain / LlamaIndex dependency | ⬜ Todo | |
-| Implement document chunking (RecursiveTextSplitter) | ⬜ Todo | |
-| Set up ChromaDB local vector store | ⬜ Todo | |
-| Embed and store chunks on material upload | ⬜ Todo | |
-| Implement retrieval at query time (top-k chunks) | ⬜ Todo | |
-| Replace full-PDF prompts with RAG-retrieved context | ⬜ Todo | |
-| Add source chunk references to responses | ⬜ Todo | Grounding / transparency |
+| Add LangChain / LlamaIndex dependency | ✅ Done | langchain-text-splitters + chromadb |
+| Implement document chunking (RecursiveTextSplitter) | ✅ Done | chunk=500, overlap=50 |
+| Set up ChromaDB local vector store | ✅ Done | PersistentClient, cosine similarity |
+| Embed and store chunks on material upload | ✅ Done | index_document() in rag.py |
+| Implement retrieval at query time (top-k chunks) | ✅ Done | retrieve() top_k=5 |
+| Replace full-PDF prompts with RAG-retrieved context | ✅ Done | conceptual_examples.py, quizzes.py |
+| Add source chunk references to responses | ⬜ Todo | Show retrieved chunks in UI |
 | Evaluate RAG vs non-RAG (relevance scores) | ⬜ Todo | Thesis comparison |
 
 ### Phase 3 — Generalization
 | Task | Status | Notes |
 |---|---|---|
-| Remove RE-specific content from dashboard/progress | ⬜ Todo | |
-| Make progress tracking pull from real quiz data | ⬜ Todo | |
-| Support any domain material (not just RE lectures) | ⬜ Todo | |
-| Rename roles: "teacher" → "trainer", "student" → "learner" (optional) | ⬜ Todo | |
+| Remove RE-specific content from dashboard/progress | 🔄 In progress | |
+| Make progress tracking pull from real quiz data | 🔄 In progress | |
+| Support any domain material (not just RE lectures) | ✅ Done | Domain-agnostic by design |
+| Rename roles: "teacher" → "trainer", "student" → "learner" | ✅ Done | Applied across all files |
 | Multi-domain material organization (tags/categories) | ⬜ Todo | |
 
 ### Phase 4 — Multi-Format Material Support (Exploratory)
@@ -264,23 +264,24 @@ User Upload (PDF / Audio / Video)
 ├── app.py                    # Main Streamlit entry point
 ├── auth.py                   # Login/register/session logic
 ├── db.py                     # SQLite DB operations
-├── chatbot.py                # Standalone chatbot page (unused in main app)
+├── llm.py                    # Unified LLM client (Ollama primary, OpenAI fallback)
+├── rag.py                    # RAG engine (chunk, embed, store, retrieve)
 ├── quiz_handler.py           # Quiz generation + evaluation logic
 ├── pdf_extractor.py          # PDF text extraction (PyMuPDF)
-├── file_storage.py           # File save utility
 ├── relevance_check.py        # Semantic similarity + keyword overlap + LLM score
 ├── requirements.txt          # Dependencies
 ├── components/
-│   ├── dashboard.py          # Dashboard (dummy data)
-│   ├── lecture_summaries.py  # Material upload/list (teacher)
-│   ├── conceptual_examples.py # Study page (summary, examples, custom prompt)
-│   ├── quizzes.py            # Quiz take + history
+│   ├── dashboard.py          # Dashboard (to be connected to real data)
+│   ├── lecture_summaries.py  # Material upload/list (trainer only)
+│   ├── conceptual_examples.py # Study page — RAG-grounded
+│   ├── quizzes.py            # Quiz take + history — RAG-grounded
 │   ├── assignment.py         # Assignment generate + submit
 │   ├── feedback.py           # Anonymous feedback
-│   └── progress_tracking.py  # Progress chart (dummy data)
-├── tests/                    # Pytest test suite
+│   └── progress_tracking.py  # Progress chart (to be connected to real data)
+├── chroma_store/             # ChromaDB persistent vector store (gitignored)
 ├── uploaded_pdfs/            # Uploaded material files
 ├── THESIS_TRACKING.md        # This file
+├── THESIS_DOCUMENTATION.md   # Living thesis narrative doc
 └── Thesis_Proposal.pptx      # Original proposal slides
 ```
 

@@ -38,8 +38,8 @@ def register():
         student_id = st.text_input("Learner ID (required for learners)")
 
     if st.button("Register"):
-        if role == "student" and not student_id:
-            st.error("Student ID is required for student accounts.")
+        if role == "learner" and not student_id:
+            st.error("Learner ID is required for learner accounts.")
         elif register_user(email, password, role, student_id):
             st.success("Registration successful! You can now log in.")
         else:
