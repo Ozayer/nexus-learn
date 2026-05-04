@@ -215,18 +215,84 @@ User Upload (PDF / Audio / Video)
 ---
 
 ### Phase 4 — Multi-Format Material Support *(Exploratory)*
-**Goal:** Accept more than just PDFs — audio, video, plain text.
+**Goal:** Accept more than just PDFs — audio, video, and plain text — feeding all formats into the same RAG pipeline.
+
+#### 4.1 Exploration & Tool Selection
+
+Before implementing, we explored what is available **completely free and locally runnable** — no cloud APIs, no costs, reproducible for thesis evaluation.
+
+**The core question:** How do we convert audio and video into text that can be chunked and embedded into ChromaDB, the same way PDFs are?
+
+**Tools evaluated:**
+
+| Tool | What it does | Cost | Local? | Notes |
+|---|---|---|---|---|
+| `openai-whisper` | Speech-to-text transcription | Free | ✅ Yes | Original OpenAI Whisper, runs fully offline |
+| `faster-whisper` | Same as above, 4x faster | Free | ✅ Yes | Uses CTranslate2 backend, lower memory usage |
+| `ffmpeg` | Extracts audio track from video files | Free | ✅ Yes | Industry standard, installable via Homebrew |
+| OpenAI Whisper API | Cloud transcription | Paid per minute | ❌ No | Rejected — cost, privacy, no offline use |
+| AssemblyAI / Deepgram | Cloud transcription APIs | Paid | ❌ No | Rejected — same reasons |
+| Vosk | Offline speech recognition | Free | ✅ Yes | Lower accuracy than Whisper, less maintained |
+
+**Why `faster-whisper` over `openai-whisper`:**
+- Identical model weights and accuracy — same underlying Whisper models from OpenAI
+- 4x faster inference on CPU due to CTranslate2 quantization
+- Lower peak memory usage — important for running alongside the LLM
+- Actively maintained, same API surface
+- For a thesis demo environment (CPU-only MacBook), speed matters
+
+**Why `ffmpeg` for video:**
+- Video files (`.mp4`, `.mov`) contain an audio track that Whisper cannot read directly
+- `ffmpeg` extracts the audio stream to a `.wav` file in one command
+- Free, open source, installable via `brew install ffmpeg`
+- No Python dependency — called as a subprocess
+
+**Whisper model size trade-offs:**
+
+| Model | Size | Speed (CPU) | Accuracy | Chosen? |
+|---|---|---|---|---|
+| `tiny` | 75 MB | Very fast | Basic | No — too inaccurate for academic content |
+| `base` | 145 MB | Fast | Decent | Fallback option |
+| `small` | 465 MB | Medium | Good | ✅ **Selected** — best balance for thesis demo |
+| `medium` | 1.5 GB | Slow | Very good | Too slow for interactive demo |
+| `large` | 3 GB | Very slow | Best | Impractical on CPU |
+
+**Decision: `small` model** — good enough accuracy for lecture-style speech, runs in reasonable time on a MacBook CPU, small enough to not conflict with the LLM running in parallel via Ollama.
+
+**Plain text support:**
+- Requires zero new dependencies — just read the file and pass the text to the existing RAG pipeline
+- Covers `.txt`, legal documents, markdown notes, transcripts
+- Highest feasibility, lowest effort
+
+**Pipeline for all formats (unified):**
+```
+PDF (.pdf)          → PyMuPDF → text
+Audio (.mp3/.wav)   → faster-whisper → transcript text
+Video (.mp4/.mov)   → ffmpeg (extract audio) → faster-whisper → transcript text
+Plain text (.txt)   → read directly → text
+                              ↓
+                    Same RAG pipeline (chunk → embed → ChromaDB)
+```
+
+This is architecturally clean — the ingest layer produces text regardless of format, and everything downstream (chunking, embedding, retrieval) is unchanged.
 
 **What we did:**
-- [ ] Audio upload + transcription via local Whisper
-- [ ] Video upload + transcript extraction (ffmpeg + Whisper)
-- [ ] Plain text / legal document support
+- [x] Explored and documented all available free local transcription tools
+- [x] Selected `faster-whisper` (small model) + `ffmpeg` for audio/video
+- [ ] Implement `ingest.py` — unified format handler (PDF / audio / video / text)
+- [ ] Update upload UI to accept `.mp3`, `.wav`, `.mp4`, `.mov`, `.txt`
+- [ ] Test transcription quality on lecture-style audio
 
 **Key decisions:**
-> *(Document decisions and rationale here as we make them)*
+- `faster-whisper` chosen over `openai-whisper` — same accuracy, 4x faster on CPU, lower memory
+- `small` Whisper model chosen — best accuracy/speed trade-off for a thesis demo on CPU hardware
+- `ffmpeg` for video audio extraction — industry standard, free, no Python overhead
+- Plain text support added at zero cost — just a file read
+- All formats feed into the existing RAG pipeline unchanged — no new chunking or embedding logic needed
+- Cloud transcription APIs (OpenAI Whisper API, AssemblyAI) explicitly rejected — cost, privacy, and reproducibility concerns
 
 **Outcome:**
-> *(Document formats tested, transcription quality, any limitations)*
+> *(To be filled after implementation — transcription quality observations, latency per format, any failure cases)*
 
 ---
 
@@ -289,6 +355,10 @@ User Upload (PDF / Audio / Video)
 | 5 | bcrypt for password hashing | plaintext, SHA-256, MD5 | Industry standard, built-in salt, resistant to rainbow table attacks | Phase 0 |
 | 6 | Single `llm.py` abstraction layer | Direct openai calls per file | One place to swap models, add fallback logic, or add caching later | Phase 0/1 |
 | 7 | Ollama availability ping before each call | Config flag, env variable | Runtime detection — app works regardless of whether Ollama is running | Phase 1 |
+| 8 | `faster-whisper` over `openai-whisper` | openai-whisper, Vosk, cloud APIs (AssemblyAI, Deepgram) | Same accuracy, 4x faster on CPU, lower memory, fully local | Phase 4 |
+| 9 | Whisper `small` model | tiny, base, medium, large | Best accuracy/speed trade-off for CPU-only thesis demo hardware | Phase 4 |
+| 10 | `ffmpeg` for video audio extraction | moviepy, pydub | Industry standard, zero Python overhead, free, one-command extraction | Phase 4 |
+| 11 | All formats feed into same RAG pipeline | Separate pipelines per format | Architecturally clean — ingest layer produces text, everything downstream unchanged | Phase 4 |
 
 ---
 
@@ -329,4 +399,4 @@ User Upload (PDF / Audio / Video)
 
 ---
 
-*Last updated: Phase 6 complete — Bloom's taxonomy tagging, per-topic performance, weak area identification*
+*Last updated: Phase 6 complete, Phase 4 exploration documented — faster-whisper + ffmpeg selected for audio/video ingestion*

@@ -188,10 +188,11 @@ User Upload (PDF / Audio / Video)
 | Task | Status | Feasibility | Notes |
 |---|---|---|---|
 | PDF upload | ✅ Done | — | Already working |
-| Audio upload + transcription (Whisper) | ⬜ Todo | Medium | `openai-whisper` local model |
-| Video upload + transcript extraction | ⬜ Todo | Low-Medium | ffmpeg + Whisper |
-| Legal document / plain text support | ⬜ Todo | High | Easy extension |
-| Web URL ingestion | ⬜ Todo | Medium | LangChain WebLoader |
+| Explore free local transcription tools | ✅ Done | — | faster-whisper selected over openai-whisper, Vosk, cloud APIs |
+| Audio upload + transcription (faster-whisper) | ⬜ Todo | High | `faster-whisper` small model, fully local |
+| Video upload + transcript extraction | ⬜ Todo | High | ffmpeg (brew install) + faster-whisper |
+| Plain text / .txt support | ⬜ Todo | Very High | Zero new dependencies |
+| Web URL ingestion | ❌ Deferred | Medium | Out of thesis scope |
 
 ### Phase 5 — Practice Modes
 | Task | Status | Notes |
@@ -242,7 +243,10 @@ User Upload (PDF / Audio / Video)
 | 2025 | ChromaDB as vector store | Local, no infrastructure needed, easy Python integration |
 | 2025 | Renamed project to Nexus Learn | Domain-agnostic name, clean break from RE-specific branding |
 | 2025 | Moved repo to github.com/Ozayer/nexus-learn | Personal ownership, fresh history without leaked API keys |
-| TBD | Audio/Video support | Exploratory — include if time permits |
+| 2025 | faster-whisper over openai-whisper for transcription | Same accuracy, 4x faster on CPU, lower memory, fully local |
+| 2025 | Whisper `small` model selected | Best accuracy/speed trade-off for CPU-only demo hardware |
+| 2025 | ffmpeg for video audio extraction | Free, industry standard, no Python overhead |
+| 2025 | Cloud transcription APIs rejected (OpenAI Whisper API, AssemblyAI) | Cost, privacy, no offline reproducibility |
 | TBD | Adaptive difficulty | Could merge with Option 2 ideas |
 
 ---
