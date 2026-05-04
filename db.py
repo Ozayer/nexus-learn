@@ -1,4 +1,5 @@
 import sqlite3
+import bcrypt
 from datetime import datetime
 
 DB_PATH = 'lecture_summaries.db'
@@ -24,7 +25,7 @@ def init_db():
             student_id TEXT UNIQUE,
             email TEXT UNIQUE NOT NULL,
             password TEXT NOT NULL,
-            role TEXT NOT NULL CHECK (role IN ('student', 'teacher'))
+            role TEXT NOT NULL CHECK (role IN ('learner', 'trainer'))
         )
     ''')
 
@@ -59,14 +60,15 @@ def register_user(email, password, role, student_id=None):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     try:
-        if role == "student":
-            if not student_id:  # Ensure Student ID is mandatory for students
-                raise ValueError("Student ID is required for student registration.")
+        hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+        if role == "learner":
+            if not student_id:
+                raise ValueError("Student ID is required for learner registration.")
             cursor.execute("INSERT INTO users (email, password, role, student_id) VALUES (?, ?, ?, ?)",
-                           (email, password, role, student_id))
+                           (email, hashed, role, student_id))
         else:
             cursor.execute("INSERT INTO users (email, password, role) VALUES (?, ?, ?)",
-                           (email, password, role))
+                           (email, hashed, role))
         conn.commit()
         return True
     except sqlite3.IntegrityError:
@@ -78,10 +80,10 @@ def register_user(email, password, role, student_id=None):
 def authenticate_user(email, password):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, role FROM users WHERE email = ? AND password = ?", (email, password))
+    cursor.execute("SELECT id, role, password FROM users WHERE email = ?", (email,))
     user = cursor.fetchone()
     conn.close()
-    if user:
+    if user and bcrypt.checkpw(password.encode(), user[2].encode()):
         return {"id": user[0], "role": user[1]}
     return None
 

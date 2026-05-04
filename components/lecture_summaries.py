@@ -18,7 +18,7 @@ def lecture_summaries():
     st.markdown("<h1 style='color: #4CAF50;'>Lecture Materials</h1>", unsafe_allow_html=True)
 
     # Role-based display for upload section
-    if has_role("teacher"):
+    if has_role("trainer"):
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Upload Lectures</h3>", unsafe_allow_html=True)
         uploaded_file = st.file_uploader("Upload Lecture PDF", type="pdf")
         if uploaded_file is not None:
@@ -50,7 +50,7 @@ def lecture_summaries():
                 """, unsafe_allow_html=True)
             with col2:
                 # Disable delete button for students
-                if has_role("teacher"):
+                if has_role("trainer"):
                     if st.button("Delete", key=f"delete_{row['ID']}"):
                         delete_file(row["ID"], row["File Path"])
                 else:

@@ -20,7 +20,7 @@ def quizzes():
     student_id = user["id"]
 
     # Student View: Quiz Generation and History
-    if role == "student":
+    if role == "learner":
         # Ensure there are uploaded PDFs
         pdf_files = [f for f in os.listdir(UPLOAD_DIR) if f.endswith(".pdf")]
         if not pdf_files:
@@ -98,7 +98,7 @@ def quizzes():
                 st.write("---")
 
     # Teacher View: Show Only Student Results
-    elif role == "teacher":
+    elif role == "trainer":
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>All Students' Quiz Results</h3>", unsafe_allow_html=True)
         
         # Filter Section

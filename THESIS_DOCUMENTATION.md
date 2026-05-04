@@ -1,0 +1,301 @@
+# Nexus Learn — Thesis Documentation
+## From Course-Specific to General-Purpose: A RAG-Based LLM Training Assistant
+
+> This document is a living record of the thesis implementation.
+> It captures the problem, design decisions, technical rationale, and outcomes at each phase.
+> Use this as the primary source when writing the thesis chapters or building the final presentation.
+
+---
+
+## 1. Problem Statement
+
+Educational tools powered by LLMs often rely on dumping entire documents into a prompt — a brittle approach that breaks on large files, wastes tokens, and produces responses not grounded in specific content.
+
+The original system (APUOPE-RE) suffered from exactly this: it was built for a single university course (Requirements Engineering), used the full PDF as context, had no retrieval mechanism, and was tightly coupled to RE-specific content.
+
+**The thesis asks:** Can we transform a course-specific LLM assistant into a domain-agnostic training platform, grounded in uploaded materials via a RAG pipeline, that any trainer can use for any subject?
+
+---
+
+## 2. Original System (APUOPE-RE) — Baseline
+
+| Aspect | State |
+|---|---|
+| Domain | Requirements Engineering course only |
+| LLM | OpenAI API (gpt-4, gpt-4o, gpt-4o-mini) — 3 models used inconsistently |
+| Embeddings | OpenAI `text-embedding-ada-002` |
+| Context strategy | Full PDF dumped into prompt (no chunking) |
+| PDF extraction | PyMuPDF + PyPDF2 |
+| Auth | Plaintext passwords in SQLite |
+| Dashboard | Hardcoded dummy data |
+| RAG | None |
+| Conversation memory | None |
+
+**Key limitations identified:**
+- Context overflow on large PDFs
+- No retrieval — responses not grounded in specific content
+- Hardcoded RE topics throughout the UI
+- Fragile JSON parsing for quiz generation
+- Deprecated OpenAI SDK (v0.28)
+- No security baseline (plaintext passwords)
+
+---
+
+## 3. Thesis Goals
+
+### Primary Contribution — RAG Pipeline
+Replace the full-PDF-in-prompt approach with a proper Retrieval-Augmented Generation pipeline:
+1. Chunk uploaded documents into smaller segments
+2. Embed chunks using a local embedding model
+3. Store embeddings in a local vector store (ChromaDB)
+4. Retrieve relevant chunks at query time
+5. Generate grounded responses using a local LLM
+
+### Secondary Contribution — Generalization
+Remove all RE-specific hardcoding and make the platform work for **any training domain** — corporate training, medical education, legal training, language learning, etc.
+
+### Exploratory Areas (Supervisor-Agreed)
+- Multi-format material support (audio/video via Whisper)
+- Richer practice modes (flashcards, open Q&A, fill-in-the-blank)
+- Quiz evaluation metrics (Bloom's taxonomy, per-topic scoring, difficulty calibration)
+
+---
+
+## 4. Target Architecture
+
+```
+User Upload (PDF / Audio / Video)
+        ↓
+  Document Processor
+  ├── PDF → text (PyMuPDF)
+  ├── Audio → text (Whisper local)        [exploratory]
+  └── Video → transcript (Whisper local)  [exploratory]
+        ↓
+  Chunker (LangChain RecursiveTextSplitter)
+        ↓
+  Embedder (nomic-embed-text via Ollama)
+        ↓
+  Vector Store (ChromaDB — local, persistent)
+        ↓
+  ┌─────────────────────────────────────┐
+  │         RAG Query Engine            │
+  │  User Query → Retrieve top-k chunks │
+  │  → Build prompt → Local LLM         │
+  └─────────────────────────────────────┘
+        ↓
+  Response + Source References
+```
+
+**Why local LLM (Ollama)?**
+- No API costs — important for a thesis with repeated testing
+- Data stays local — no content sent to external APIs
+- Reproducible — same model version across all experiments
+- Demonstrates the system works without cloud dependency
+
+**Why ChromaDB?**
+- Lightweight, file-based, no server needed
+- Native Python integration
+- Persistent storage across sessions
+- Well-suited for local/offline thesis demos
+
+**Why nomic-embed-text?**
+- Free, local, fast
+- 768-dim embeddings — good quality for retrieval
+- Runs via Ollama — same infrastructure as the LLM
+
+---
+
+## 5. Implementation Phases
+
+### Phase 0 — Cleanup & Refactor
+**Goal:** Establish a clean, secure, generalized foundation before adding new features.
+
+**What we did:**
+- [x] Upgraded OpenAI SDK from v0.28 to v1.x (`requirements.txt`)
+- [x] Consolidated to a single LLM entry point — created `llm.py`
+- [x] Fixed plaintext password storage → bcrypt hashing (`db.py`)
+- [x] Renamed roles: `teacher` → `trainer`, `student` → `learner` across `db.py`, `auth.py`, `app.py`, `lecture_summaries.py`, `quizzes.py`
+- [x] Fixed fragile JSON quiz parsing — strips markdown code fences before `json.loads()` (`quiz_handler.py`)
+- [x] Migrated all `openai.ChatCompletion.create()` calls to `llm.chat()` (`conceptual_examples.py`, `quiz_handler.py`, `relevance_check.py`)
+- [x] Migrated embeddings to `llm.embed()` — uses `nomic-embed-text` locally, falls back to OpenAI `text-embedding-ada-002`
+
+**Key decisions:**
+- Used `bcrypt.hashpw` / `bcrypt.checkpw` — industry standard, no custom crypto. Existing plaintext accounts in the DB must be re-registered.
+- Created `llm.py` as the single LLM abstraction layer — all components import from here, zero direct `openai` imports remain in components.
+- `llm.py` checks Ollama availability via a lightweight `/api/tags` ping before every call — if Ollama is down, silently falls back to OpenAI without crashing the app.
+- Kept OpenAI as fallback intentionally — useful during development when Ollama is not running, and for thesis benchmarking (local vs cloud quality comparison).
+- Model and URL are configurable via `.env` (`OLLAMA_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_MODEL`) — no hardcoded model names in components.
+- Role rename applied at DB schema level, auth, UI, and all role checks simultaneously to avoid inconsistency.
+
+**Outcome:**
+- App no longer requires an OpenAI API key to run — fully functional with Ollama locally.
+- Single place to swap LLM model: set `OLLAMA_MODEL` in `.env`.
+- Quiz JSON parsing is now resilient to LLM responses wrapped in markdown code fences.
+- Passwords are hashed at rest — security baseline established.
+
+---
+
+### Phase 1 — Local LLM Integration
+**Goal:** Replace OpenAI API calls with a fully local LLM stack via Ollama.
+
+**What we did:**
+- [x] Integrated LLaMA 3.1 8B as primary LLM via Ollama (`llm.py`)
+- [x] Integrated `nomic-embed-text` for local embeddings (`llm.py`)
+- [x] OpenAI kept as silent fallback — app works with or without Ollama running
+- [ ] Benchmark local vs OpenAI quality *(to do — after RAG is in place)*
+
+**Key decisions:**
+- LLaMA 3.1 8B chosen over Mistral 7B for better instruction-following quality at similar resource cost.
+- `nomic-embed-text` chosen for embeddings — runs via the same Ollama stack, no extra infrastructure.
+- Fallback to OpenAI is transparent to all components — they call `llm.chat()` and never know which backend responded.
+
+**Outcome:**
+- All generation and embedding now runs locally by default.
+- No API key required for normal operation.
+- Benchmark results to be recorded once RAG pipeline is in place for a fair comparison.
+
+---
+
+### Phase 2 — RAG Pipeline (Core Thesis Contribution)
+**Goal:** Replace full-PDF prompts with a proper retrieval-augmented generation pipeline.
+
+**What we did:**
+- [ ] Added LangChain dependency for chunking
+- [ ] Implemented RecursiveTextSplitter for document chunking
+- [ ] Set up ChromaDB local vector store
+- [ ] Embedded and stored chunks on material upload
+- [ ] Implemented top-k retrieval at query time
+- [ ] Replaced full-PDF prompts with RAG-retrieved context
+- [ ] Added source chunk references to responses
+- [ ] Evaluated RAG vs non-RAG using relevance scores
+
+**Key decisions:**
+> *(Document chunk size, overlap, top-k value choices and why)*
+
+**Outcome:**
+> *(Document relevance score comparisons, response quality observations, any failure cases)*
+
+---
+
+### Phase 3 — Generalization
+**Goal:** Make the platform domain-agnostic — usable for any training subject.
+
+**What we did:**
+- [ ] Removed RE-specific content from dashboard and progress tracking
+- [ ] Connected progress tracking to real quiz data
+- [ ] Renamed roles: teacher → trainer, student → learner
+- [ ] Added multi-domain material organization (tags/categories)
+
+**Key decisions:**
+> *(Document decisions and rationale here as we make them)*
+
+**Outcome:**
+> *(Document what was removed/replaced, how the UI changed)*
+
+---
+
+### Phase 4 — Multi-Format Material Support *(Exploratory)*
+**Goal:** Accept more than just PDFs — audio, video, plain text.
+
+**What we did:**
+- [ ] Audio upload + transcription via local Whisper
+- [ ] Video upload + transcript extraction (ffmpeg + Whisper)
+- [ ] Plain text / legal document support
+
+**Key decisions:**
+> *(Document decisions and rationale here as we make them)*
+
+**Outcome:**
+> *(Document formats tested, transcription quality, any limitations)*
+
+---
+
+### Phase 5 — Practice Modes *(Exploratory)*
+**Goal:** Expand beyond quiz — add more ways for learners to engage with material.
+
+**What we did:**
+- [ ] RAG-grounded quiz mode (existing quiz, now retrieval-backed)
+- [ ] Flashcard mode
+- [ ] Open-ended Q&A / chat with material
+- [ ] Fill-in-the-blank mode
+
+**Key decisions:**
+> *(Document decisions and rationale here as we make them)*
+
+**Outcome:**
+> *(Document modes implemented, user experience observations)*
+
+---
+
+### Phase 6 — Quiz Evaluation Metrics *(Thesis Contribution)*
+**Goal:** Go beyond correct/incorrect — add structured evaluation aligned with learning theory.
+
+**What we did:**
+- [ ] Per-question difficulty tracking
+- [ ] Per-topic performance breakdown
+- [ ] Bloom's taxonomy level tagging for questions
+- [ ] Learner weak-area identification
+- [ ] Trainer dashboard with real data
+
+**Key decisions:**
+> *(Document how Bloom's levels were assigned, difficulty calibration approach)*
+
+**Outcome:**
+> *(Document metrics collected, example dashboard screenshots, trainer feedback)*
+
+---
+
+## 6. Key Design Decisions Log
+
+> Use this section to record important decisions as they happen, with rationale.
+> This is the most valuable section for thesis writing — reviewers always ask "why did you choose X over Y?"
+
+| # | Decision | Alternatives Considered | Rationale | Phase |
+|---|---|---|---|---|
+| 1 | Use Ollama for local LLM | OpenAI API, HuggingFace Transformers | No cost, reproducible, offline-capable | Phase 1 |
+| 2 | Use ChromaDB for vector store | FAISS, Pinecone, Weaviate | Lightweight, file-based, no server, easy Python integration | Phase 2 |
+| 3 | Use nomic-embed-text for embeddings | OpenAI ada-002, sentence-transformers | Free, local, runs via same Ollama stack | Phase 2 |
+| 5 | bcrypt for password hashing | plaintext, SHA-256, MD5 | Industry standard, built-in salt, resistant to rainbow table attacks | Phase 0 |
+| 6 | Single `llm.py` abstraction layer | Direct openai calls per file | One place to swap models, add fallback logic, or add caching later | Phase 0/1 |
+| 7 | Ollama availability ping before each call | Config flag, env variable | Runtime detection — app works regardless of whether Ollama is running | Phase 1 |
+
+---
+
+## 7. Evaluation Strategy
+
+### RAG vs Non-RAG Comparison (Phase 2)
+- Generate responses with and without RAG on the same queries
+- Score using existing relevance check (semantic similarity + keyword overlap)
+- Document score distributions and qualitative differences
+
+### Quiz Quality Metrics (Phase 6)
+- Bloom's taxonomy level distribution across generated questions
+- Per-topic accuracy rates from learner quiz attempts
+- Difficulty calibration: compare assigned difficulty vs actual learner performance
+
+---
+
+## 8. Limitations & Future Work
+
+> *(Fill in as the project progresses)*
+
+---
+
+## 9. References & Tools
+
+| Tool / Library | Purpose | Version |
+|---|---|---|
+| Streamlit | Frontend UI | latest |
+| SQLite | Relational database | built-in |
+| ChromaDB | Vector store | latest |
+| LangChain | Chunking, RAG orchestration | latest |
+| Ollama | Local LLM runtime | latest |
+| LLaMA 3.1 8B | Primary LLM | 3.1 |
+| nomic-embed-text | Local embeddings | via Ollama |
+| PyMuPDF | PDF text extraction | latest |
+| bcrypt | Password hashing | latest |
+| openai-whisper | Audio/video transcription | latest (exploratory) |
+
+---
+
+*Last updated: Phase 0 + Phase 1 complete — LLM abstraction, bcrypt auth, role rename, quiz JSON fix*

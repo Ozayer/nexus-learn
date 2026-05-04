@@ -31,11 +31,11 @@ def register():
     st.title("Register")
     email = st.text_input("Email")
     password = st.text_input("Password", type="password")
-    role = st.selectbox("Role", ["teacher", "student"])
+    role = st.selectbox("Role", ["trainer", "learner"])
     student_id = None
 
-    if role == "student":
-        student_id = st.text_input("Student ID (required for students)")
+    if role == "learner":
+        student_id = st.text_input("Learner ID (required for learners)")
 
     if st.button("Register"):
         if role == "student" and not student_id:

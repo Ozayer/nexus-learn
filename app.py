@@ -60,7 +60,7 @@ if page == "Dashboard":
     dashboard()
     progress_tracking()
 elif page == "Materials":
-    role_protect("teacher")  # Protect access to uploading/deleting content
+    role_protect("trainer")  # Only trainers can upload/delete
     lecture_summaries()
 elif page == "Studying lectures":
     conceptual_examples()
