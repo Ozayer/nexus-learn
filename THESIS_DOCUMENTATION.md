@@ -307,16 +307,21 @@ This is architecturally clean — the ingest layer produces text regardless of f
 **Goal:** Expand beyond quiz — add more ways for learners to engage with material.
 
 **What we did:**
-- [ ] RAG-grounded quiz mode (existing quiz, now retrieval-backed)
-- [ ] Flashcard mode
-- [ ] Open-ended Q&A / chat with material
-- [ ] Fill-in-the-blank mode
+- [x] Flashcard mode — RAG-grounded, flip interaction, known/review tracking, session summary
+- [ ] Open-ended Q&A / chat with material — conversational RAG *(next)*
+- [ ] Fill-in-the-blank mode *(future)*
 
 **Key decisions:**
-> *(Document decisions and rationale here as we make them)*
+- Flashcards are session-based (not persisted to DB) — generated on demand from RAG context, no extra tables needed
+- LLM generates 8 cards per session — enough to be useful without overwhelming
+- Known/review tracking is in-session only — learner sees a summary at the end with cards to revisit
+- Card UI uses colour coding: green for term (front), blue for definition (back)
+- Auto-advances to next card after marking known or review — keeps the flow moving
 
 **Outcome:**
-> *(Document modes implemented, user experience observations)*
+- Learners can now study key concepts in a flashcard format grounded in uploaded materials
+- Session summary shows which cards need revisiting
+- Adds a third distinct learning mode alongside Study and Quiz
 
 ---
 
@@ -406,4 +411,4 @@ This is architecturally clean — the ingest layer produces text regardless of f
 
 ---
 
-*Last updated: Phase 4 complete — multi-format ingestion (PDF, audio, video, text) via faster-whisper + ffmpeg*
+*Last updated: Phase 5 (flashcards) complete — RAG-grounded flashcard mode with flip, known/review tracking*

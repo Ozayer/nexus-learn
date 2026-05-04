@@ -197,10 +197,10 @@ User Upload (PDF / Audio / Video)
 ### Phase 5 — Practice Modes
 | Task | Status | Notes |
 |---|---|---|
-| Quiz mode (existing, to be RAG-grounded) | ⚠️ Partial | Needs RAG grounding |
-| Flashcard mode | ⬜ Todo | Exploratory |
-| Open-ended Q&A mode (chat with material) | ⬜ Todo | Conversational RAG |
-| Fill-in-the-blank mode | ⬜ Todo | Exploratory |
+| Quiz mode (RAG-grounded) | ✅ Done | Phase 2 |
+| Flashcard mode | ✅ Done | Session-based, flip + known/review tracking |
+| Open-ended Q&A / chat with material | ⬜ Todo | Conversational RAG |
+| Fill-in-the-blank mode | ❌ Deferred | Out of thesis scope |
 
 ### Phase 6 — Quiz Evaluation Metrics (Thesis Contribution)
 | Task | Status | Notes |

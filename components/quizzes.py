@@ -94,9 +94,9 @@ def quizzes():
                 st.write("---")
 
         # Weak area identification
+        st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Your Weak Areas</h3>", unsafe_allow_html=True)
         topic_perf = get_topic_performance(student_id)
         if topic_perf:
-            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Your Weak Areas</h3>", unsafe_allow_html=True)
             df = pd.DataFrame(topic_perf, columns=["Topic", "Avg Score (%)"])
             df["Avg Score (%)"] = df["Avg Score (%)"].round(1)
             weak = df[df["Avg Score (%)"] < 60]
@@ -105,6 +105,10 @@ def quizzes():
             else:
                 st.warning("Topics where you scored below 60%:")
                 st.dataframe(weak, use_container_width=True)
+            st.markdown("**All topics:**")
+            st.dataframe(df, use_container_width=True)
+        else:
+            st.info("Submit a quiz to see your weak areas and topic performance here.")
 
     elif role == "trainer":
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>All Learners' Quiz Results</h3>", unsafe_allow_html=True)

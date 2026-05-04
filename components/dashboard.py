@@ -67,18 +67,22 @@ def dashboard():
 
         # Bloom's taxonomy distribution
         bloom_rows = get_bloom_distribution()
+        st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Bloom's Taxonomy Distribution</h3>", unsafe_allow_html=True)
         if bloom_rows:
-            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Bloom's Taxonomy Distribution</h3>", unsafe_allow_html=True)
             bloom_df = pd.DataFrame(bloom_rows, columns=["Bloom Level", "Correct", "Count"])
             bloom_df["Status"] = bloom_df["Correct"].map({1: "Correct", 0: "Incorrect"})
             pivot = bloom_df.pivot_table(index="Bloom Level", columns="Status", values="Count", fill_value=0)
             st.bar_chart(pivot)
+        else:
+            st.info("No question-level data yet. This chart will populate after learners submit quizzes.")
 
         # Per-topic performance
         topic_rows = get_topic_performance()
+        st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Per-Topic Performance</h3>", unsafe_allow_html=True)
         if topic_rows:
-            st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Per-Topic Performance</h3>", unsafe_allow_html=True)
             topic_df = pd.DataFrame(topic_rows, columns=["Topic", "Avg Score (%)"])
             topic_df["Avg Score (%)"] = topic_df["Avg Score (%)"].round(1)
             st.dataframe(topic_df, use_container_width=True)
             st.bar_chart(topic_df.set_index("Topic"))
+        else:
+            st.info("No topic data yet. This chart will populate after learners submit quizzes.")
