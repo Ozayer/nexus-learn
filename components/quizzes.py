@@ -1,8 +1,8 @@
 import streamlit as st
+import pandas as pd
 from rag import retrieve, build_context
 from quiz_handler import generate_quiz, evaluate_quiz
 from db import save_quiz_result, save_quiz_questions, get_student_quiz_results, get_all_quiz_results, get_lectures, get_topic_performance
-import pandas as pd
 
 
 def quizzes():
@@ -96,7 +96,6 @@ def quizzes():
         topic_perf = get_topic_performance(student_id)
         if topic_perf:
             st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Your Weak Areas</h3>", unsafe_allow_html=True)
-            import pandas as pd
             df = pd.DataFrame(topic_perf, columns=["Topic", "Avg Score (%)"])
             df["Avg Score (%)"] = df["Avg Score (%)"].round(1)
             weak = df[df["Avg Score (%)"] < 60]
