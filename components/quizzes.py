@@ -58,12 +58,13 @@ def quizzes():
             submitted_answers = {}
             for idx, question in enumerate(st.session_state.quiz_questions):
                 st.markdown(f"**Q{idx + 1}: {question['question']}**")
+                options = question.get("options") or ["True", "False"]
                 if question["type"] == "mcq_single":
-                    submitted_answers[idx] = st.radio("Choose:", question["options"], key=f"q{idx}")
+                    submitted_answers[idx] = st.radio("Choose:", options, key=f"q{idx}")
                 elif question["type"] == "true_false":
-                    submitted_answers[idx] = st.radio("True/False:", question["options"], key=f"q{idx}")
+                    submitted_answers[idx] = st.radio("True/False:", options, key=f"q{idx}")
                 elif question["type"] == "mcq_multiple":
-                    submitted_answers[idx] = st.multiselect("Select all:", question["options"], key=f"q{idx}")
+                    submitted_answers[idx] = st.multiselect("Select all:", options, key=f"q{idx}")
 
             if st.button("Submit Quiz"):
                 score, total, feedback = evaluate_quiz(submitted_answers, st.session_state.correct_answers)

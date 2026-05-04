@@ -60,10 +60,13 @@ Course Material:
 
         quiz_questions = json.loads(raw.strip())
 
-        # Ensure bloom_level and topic exist on every question
+        # Normalize questions — ensure required fields always exist
         for q in quiz_questions:
             q.setdefault("bloom_level", "remember")
             q.setdefault("topic", "general")
+            # true_false questions sometimes come back without options
+            if q.get("type") == "true_false" and not q.get("options"):
+                q["options"] = ["True", "False"]
 
         correct_answers = {idx: q["answer"] for idx, q in enumerate(quiz_questions)}
         return quiz_questions, correct_answers
