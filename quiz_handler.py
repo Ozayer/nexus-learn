@@ -67,6 +67,14 @@ Course Material:
             # true_false questions sometimes come back without options
             if q.get("type") == "true_false" and not q.get("options"):
                 q["options"] = ["True", "False"]
+            # Fix misclassified type: if options exist and aren't just True/False, treat as mcq_single
+            opts = q.get("options", [])
+            true_false_values = {o.strip().lower() for o in opts}
+            if q.get("type") == "true_false" and true_false_values != {"true", "false"}:
+                q["type"] = "mcq_single"
+            # Fix opposite: if type is mcq but options are only True/False, correct to true_false
+            if q.get("type") in ("mcq_single", "mcq_multiple") and true_false_values == {"true", "false"}:
+                q["type"] = "true_false"
 
         correct_answers = {idx: q["answer"] for idx, q in enumerate(quiz_questions)}
         return quiz_questions, correct_answers
