@@ -1,28 +1,19 @@
-import os
 import streamlit as st
-from db import get_lectures  # Import the function to retrieve lecture PDFs from the database
-from pdf_extractor import extract_text_from_pdf  # Custom function to extract text
+from db import get_lectures
+from pdf_extractor import extract_text_from_pdf
 from relevance_check import calculate_semantic_similarity, calculate_keyword_overlap, calculate_feedback_score
+from llm import chat
 import pandas as pd
-import openai  # Library to interact with GPT-4o mini API
-import time  # For simulating typing effect
-
-# Set up OpenAI API key
-openai.api_key = os.getenv("OPENAI_API_KEY", "API KEY")
+import time
 
 
 def generate_content(prompt):
-    """Generate content based on a user prompt using GPT-4o."""
+    """Generate content using the unified LLM client."""
     try:
-        response = openai.ChatCompletion.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": "You are an assistant that generates conceptual examples, summaries, and key contents based on PDF content."},
-                {"role": "user", "content": prompt}
-            ],
-            max_tokens=500
+        return chat(
+            [{"role": "user", "content": prompt}],
+            system="You are an assistant that generates conceptual examples, summaries, and key contents based on PDF content."
         )
-        return response["choices"][0]["message"]["content"]
     except Exception as e:
         return f"Error generating content: {e}"
 
