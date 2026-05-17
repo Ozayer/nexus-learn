@@ -32,26 +32,42 @@ def _collection(lecture_id: str):
     )
 
 
-def index_document(lecture_id: str, text: str):
+def index_document(lecture_id: str, text: str = None, pages: list[dict] = None):
     """
     Chunk and embed a document, storing vectors in ChromaDB.
-    Called when a trainer uploads a PDF.
+    Called when a trainer uploads a material.
 
     Args:
         lecture_id: Unique identifier for the lecture (DB id as string).
-        text: Full extracted text from the PDF.
+        text: Full extracted text (used for non-PDF formats).
+        pages: List of {"text": str, "page": int} dicts (used for PDFs).
     """
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP
     )
-    chunks = splitter.split_text(text)
+
+    chunks = []
+    metadatas = []
+
+    if pages:
+        # PDF: chunk per page, tag each chunk with its source page
+        for page in pages:
+            page_chunks = splitter.split_text(page["text"])
+            for chunk in page_chunks:
+                chunks.append(chunk)
+                metadatas.append({"page": page["page"], "source_type": "pdf"})
+    else:
+        # Non-PDF: chunk the full text, tag with chunk index only
+        raw_chunks = splitter.split_text(text or "")
+        for i, chunk in enumerate(raw_chunks):
+            chunks.append(chunk)
+            metadatas.append({"chunk_index": i, "source_type": "text"})
+
     if not chunks:
         return
 
     collection = _collection(lecture_id)
-
-    # Clear existing chunks for this lecture before re-indexing
     existing = collection.get()
     if existing["ids"]:
         collection.delete(ids=existing["ids"])
@@ -59,7 +75,7 @@ def index_document(lecture_id: str, text: str):
     embeddings = [embed(chunk) for chunk in chunks]
     ids = [f"{lecture_id}_chunk_{i}" for i in range(len(chunks))]
 
-    collection.add(documents=chunks, embeddings=embeddings, ids=ids)
+    collection.add(documents=chunks, embeddings=embeddings, ids=ids, metadatas=metadatas)
 
 
 def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[dict]:
@@ -86,8 +102,12 @@ def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[dict]:
     if not results["documents"]:
         return []
     return [
-        {"text": doc, "chunk_id": cid}
-        for doc, cid in zip(results["documents"][0], results["ids"][0])
+        {"text": doc, "chunk_id": cid, "metadata": meta}
+        for doc, cid, meta in zip(
+            results["documents"][0],
+            results["ids"][0],
+            results["metadatas"][0]
+        )
     ]
 
 

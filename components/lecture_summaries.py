@@ -4,6 +4,7 @@ from db import init_db, save_to_db, get_lectures, delete_from_db
 from auth import has_role
 from rag import index_document, delete_document
 from ingest import extract_text, ALL_SUPPORTED, get_file_type
+from pdf_extractor import extract_pages_from_pdf
 import os
 
 UPLOAD_DIR = "uploaded_pdfs"
@@ -40,9 +41,12 @@ def lecture_summaries():
                     text = extract_text(file_path)
                     if text:
                         lecture_id = save_to_db(uploaded_file.name, file_path)
-                        index_document(str(lecture_id), text)
-                        st.success(f"Uploaded and indexed successfully! ({fmt.upper()})")
-                    else:
+                        if fmt == "pdf":
+                            pages = extract_pages_from_pdf(file_path)
+                            index_document(str(lecture_id), pages=pages)
+                        else:
+                            index_document(str(lecture_id), text=text)
+                        st.success(f"Uploaded and indexed successfully! ({fmt.upper()})")                    else:
                         st.error("Could not extract text from this file.")
                 except Exception as e:
                     st.error(f"Failed to process file: {e}")
