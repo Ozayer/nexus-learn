@@ -172,7 +172,7 @@ User Upload (PDF / Audio / Video)
 | Embed and store chunks on material upload | ✅ Done | index_document() in rag.py |
 | Implement retrieval at query time (top-k chunks) | ✅ Done | retrieve() top_k=5 |
 | Replace full-PDF prompts with RAG-retrieved context | ✅ Done | conceptual_examples.py, quizzes.py |
-| Add source chunk references to responses | ⬜ Todo | Show retrieved chunks in UI |
+| Add source chunk references to responses | ✅ Done | Expander shows chunk text + number in study and quiz pages |
 | Evaluate RAG vs non-RAG (relevance scores) | ⬜ Todo | Thesis comparison |
 
 ### Phase 3 — Generalization
