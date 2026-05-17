@@ -216,9 +216,55 @@ User Upload (PDF / Audio / Video)
 | Task | Status | Notes |
 |---|---|---|
 | Define evaluation metrics (RAGAS, relevance, accuracy) | ⬜ Todo | |
-| Run before/after comparison (no-RAG vs RAG) | ⬜ Todo | Core thesis result |
-| User study / UAT with real users | ⬜ Todo | |
+| Run before/after comparison (no-RAG vs RAG) | ⬜ Todo | Core thesis result — use eval/rag_vs_norag.py |
+| Generate Bloom's level distribution chart | ⬜ Todo | Data already in DB — bar chart for thesis |
+| Generate topic performance breakdown chart | ⬜ Todo | Data already in DB — per-learner weak areas |
+| Generate multi-format processing comparison table | ⬜ Todo | PDF vs audio vs video — timing + accuracy |
+| User study / UAT with real users | ⬜ Todo | Min 3-5 participants, 1-5 usefulness rating |
 | Write thesis chapters | ⬜ Todo | |
+
+### Phase 8 — Data Generation for Thesis
+
+These are the concrete data artifacts needed for the PowerPoint and paper.
+
+#### 8.1 RAG vs No-RAG Comparison (Headline Result)
+- Run the same 10-15 queries against a test material, once with RAG and once with full-PDF dump
+- Measure: semantic similarity score, keyword overlap score, LLM feedback score (all via `relevance_check.py`)
+- Output: side-by-side table + bar chart (RAG wins on all three metrics)
+- Script to build: `eval/rag_vs_norag.py`
+
+#### 8.2 Bloom's Taxonomy Distribution (Quiz Quality)
+- Query DB for all saved quiz questions and group by `bloom_level`
+- Output: bar chart — e.g. "Remember: 12, Understand: 18, Apply: 9, Analyze: 6"
+- Shows the system generates cognitively diverse questions, not just recall
+- Script to build: `eval/bloom_distribution.py`
+
+#### 8.3 Topic Performance Breakdown (Learner Analytics)
+- Query DB for quiz results grouped by topic and difficulty
+- Output: heatmap or grouped bar chart — topic vs avg score %
+- Shows the system identifies weak areas per learner
+- Script to build: `eval/topic_performance.py`
+
+#### 8.4 Multi-Format Ingestion Table
+- Upload one PDF, one audio file, one video file of similar content length
+- Measure: ingestion time (seconds), chunk count, avg relevance score on a test query
+- Output: 3-row comparison table (PDF / Audio / Video)
+- Script to build: `eval/format_comparison.py`
+
+#### 8.5 User Study (UAT)
+- 3-5 participants: give them a material, ask them to study + take a quiz
+- Collect: task completion time, quiz score, usefulness rating (1-5), open feedback
+- Output: summary table + average satisfaction score
+- Template to build: `eval/user_study_template.md`
+
+#### Status
+| Artifact | Status | Script |
+|---|---|---|
+| RAG vs No-RAG comparison | ⬜ Todo | `eval/rag_vs_norag.py` |
+| Bloom's distribution chart | ⬜ Todo | `eval/bloom_distribution.py` |
+| Topic performance chart | ⬜ Todo | `eval/topic_performance.py` |
+| Multi-format ingestion table | ⬜ Todo | `eval/format_comparison.py` |
+| User study results | ⬜ Todo | `eval/user_study_template.md` |
 
 ---
 
