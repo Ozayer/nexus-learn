@@ -47,6 +47,8 @@ def conceptual_examples():
         st.session_state.generated_content = None
     if "rag_context" not in st.session_state:
         st.session_state.rag_context = None
+    if "rag_chunks" not in st.session_state:
+        st.session_state.rag_chunks = []
     if "relevance_summary" not in st.session_state:
         st.session_state.relevance_summary = None
 
@@ -58,6 +60,7 @@ def conceptual_examples():
             chunks = retrieve(lecture_id, query)
             context = build_context(chunks)
             st.session_state.rag_context = context
+            st.session_state.rag_chunks = chunks
             prompt = f"Generate a conceptual example based on the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
@@ -69,6 +72,7 @@ def conceptual_examples():
             chunks = retrieve(lecture_id, query)
             context = build_context(chunks)
             st.session_state.rag_context = context
+            st.session_state.rag_chunks = chunks
             prompt = f"Generate a concise summary of the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
@@ -80,10 +84,19 @@ def conceptual_examples():
             chunks = retrieve(lecture_id, query)
             context = build_context(chunks)
             st.session_state.rag_context = context
+            st.session_state.rag_chunks = chunks
             prompt = f"List the key contents and sections from the following course material:\n\n{context}"
             st.session_state.generated_content = generate_content(prompt)
             st.session_state.relevance_summary = None
             typing_effect(st.session_state.generated_content)
+
+    if st.session_state.generated_content and st.session_state.rag_chunks:
+        with st.expander(f"📄 Sources ({len(st.session_state.rag_chunks)} chunks used)"):
+            for chunk in st.session_state.rag_chunks:
+                chunk_num = chunk["chunk_id"].split("_chunk_")[-1]
+                st.caption(f"Chunk {chunk_num}")
+                st.markdown(chunk["text"])
+                st.divider()
 
     if st.session_state.generated_content:
         st.markdown("### Check the Relevance of Generated Content")
@@ -111,6 +124,7 @@ def conceptual_examples():
             chunks = retrieve(lecture_id, user_prompt)
             context = build_context(chunks)
             st.session_state.rag_context = context
+            st.session_state.rag_chunks = chunks
             full_prompt = f"Based on the following course material from '{selected_lecture_title}':\n\n{context}\n\nQuestion: {user_prompt}"
             st.session_state.generated_content = generate_content(full_prompt)
             st.session_state.relevance_summary = None

@@ -62,7 +62,7 @@ def index_document(lecture_id: str, text: str):
     collection.add(documents=chunks, embeddings=embeddings, ids=ids)
 
 
-def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[str]:
+def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[dict]:
     """
     Retrieve the most relevant chunks for a query from a lecture's collection.
 
@@ -72,7 +72,7 @@ def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[str]:
         top_k: Number of chunks to retrieve.
 
     Returns:
-        List of relevant text chunks.
+        List of dicts with 'text' and 'chunk_id' keys.
     """
     collection = _collection(lecture_id)
     if collection.count() == 0:
@@ -83,7 +83,12 @@ def retrieve(lecture_id: str, query: str, top_k: int = TOP_K) -> list[str]:
         query_embeddings=[query_embedding],
         n_results=min(top_k, collection.count())
     )
-    return results["documents"][0] if results["documents"] else []
+    if not results["documents"]:
+        return []
+    return [
+        {"text": doc, "chunk_id": cid}
+        for doc, cid in zip(results["documents"][0], results["ids"][0])
+    ]
 
 
 def delete_document(lecture_id: str):
@@ -99,6 +104,6 @@ def delete_document(lecture_id: str):
         pass
 
 
-def build_context(chunks: list[str]) -> str:
+def build_context(chunks: list[dict]) -> str:
     """Join retrieved chunks into a single context string for the prompt."""
-    return "\n\n---\n\n".join(chunks)
+    return "\n\n---\n\n".join(c["text"] for c in chunks)

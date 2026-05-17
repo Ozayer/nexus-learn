@@ -51,6 +51,15 @@ def quizzes():
             st.session_state.selected_lecture = selected_title
             st.session_state.difficulty = difficulty
             st.session_state.submitted = False
+            st.session_state.quiz_chunks = chunks
+
+        if st.session_state.get("quiz_chunks"):
+            with st.expander(f"📄 Sources ({len(st.session_state.quiz_chunks)} chunks used)"):
+                for chunk in st.session_state.quiz_chunks:
+                    chunk_num = chunk["chunk_id"].split("_chunk_")[-1]
+                    st.caption(f"Chunk {chunk_num}")
+                    st.markdown(chunk["text"])
+                    st.divider()
 
         # Display Quiz Form
         if "quiz_questions" in st.session_state and not st.session_state.get("submitted", False):
