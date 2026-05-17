@@ -46,7 +46,8 @@ def lecture_summaries():
                             index_document(str(lecture_id), pages=pages)
                         else:
                             index_document(str(lecture_id), text=text)
-                        st.success(f"Uploaded and indexed successfully! ({fmt.upper()})")                    else:
+                        st.success(f"Uploaded and indexed successfully! ({fmt.upper()})")
+                    else:
                         st.error("Could not extract text from this file.")
                 except Exception as e:
                     st.error(f"Failed to process file: {e}")
