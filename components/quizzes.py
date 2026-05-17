@@ -56,7 +56,7 @@ def quizzes():
         if st.session_state.get("quiz_chunks"):
             with st.expander(f"📄 Sources ({len(st.session_state.quiz_chunks)} chunks used)"):
                 for chunk in st.session_state.quiz_chunks:
-                    meta = chunk.get("metadata", {})
+                    meta = chunk.get("metadata") or {}
                     if meta.get("source_type") == "pdf":
                         label = f"Page {meta['page']}"
                     else:

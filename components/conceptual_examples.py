@@ -93,7 +93,7 @@ def conceptual_examples():
     if st.session_state.generated_content and st.session_state.rag_chunks:
         with st.expander(f"📄 Sources ({len(st.session_state.rag_chunks)} chunks used)"):
             for chunk in st.session_state.rag_chunks:
-                meta = chunk.get("metadata", {})
+                meta = chunk.get("metadata") or {}
                 if meta.get("source_type") == "pdf":
                     label = f"Page {meta['page']}"
                 else:
