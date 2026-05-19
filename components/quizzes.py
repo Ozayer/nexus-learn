@@ -3,6 +3,7 @@ import pandas as pd
 from rag import retrieve, build_context
 from quiz_handler import generate_quiz, evaluate_quiz
 from db import save_quiz_result, save_quiz_questions, get_student_quiz_results, get_all_quiz_results, get_lectures, get_topic_performance
+from relevance_check import calculate_semantic_similarity, calculate_keyword_overlap, calculate_feedback_score, calculate_nrs
 
 
 def quizzes():
@@ -52,6 +53,8 @@ def quizzes():
             st.session_state.difficulty = difficulty
             st.session_state.submitted = False
             st.session_state.quiz_chunks = chunks
+            st.session_state.quiz_context = context
+            st.session_state.quiz_nrs = None
 
         if st.session_state.get("quiz_chunks"):
             with st.expander(f"📄 Sources ({len(st.session_state.quiz_chunks)} chunks used)"):
@@ -89,10 +92,31 @@ def quizzes():
                                     st.session_state.difficulty, st.session_state.quiz_questions, feedback)
                 st.session_state.feedback = feedback
 
+                # Compute NRS on quiz questions vs RAG context
+                generated_text = " ".join(
+                    q["question"] + " " + " ".join(q.get("options") or [])
+                    for q in st.session_state.quiz_questions
+                )
+                context = st.session_state.get("quiz_context", "")
+                with st.spinner("Calculating relevance score..."):
+                    s = calculate_semantic_similarity(context, generated_text)
+                    k = calculate_keyword_overlap(context, generated_text)
+                    l, _ = calculate_feedback_score(context, generated_text)
+                    st.session_state.quiz_nrs = {"nrs": calculate_nrs(s, k, l), "s": s, "k": k, "l": l}
+
         if st.session_state.get("submitted", False):
             st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Quiz Results</h3>", unsafe_allow_html=True)
             for idx, result in st.session_state.feedback.items():
                 st.write(f"Q{idx + 1}: {result}")
+
+            nrs_data = st.session_state.get("quiz_nrs")
+            if nrs_data:
+                st.markdown("#### Quiz Relevance Score")
+                st.metric("NexusLearn Relevance Score (NRS)", f"{nrs_data['nrs']:.3f} / 1.000")
+                with st.expander("Component scores"):
+                    st.write(f"**Semantic Similarity (α=0.5):** {nrs_data['s']:.3f}")
+                    st.write(f"**Keyword F1 Overlap (β=0.2):** {nrs_data['k']:.3f}")
+                    st.write(f"**LLM Feedback Score (γ=0.3):** {nrs_data['l']}/10" if nrs_data['l'] else "**LLM Feedback Score (γ=0.3):** N/A")
 
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Your Quiz History</h3>", unsafe_allow_html=True)
         results = get_student_quiz_results(student_id)

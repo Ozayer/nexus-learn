@@ -1,7 +1,7 @@
 import streamlit as st
 from db import get_lectures
 from rag import retrieve, build_context
-from relevance_check import calculate_semantic_similarity, calculate_keyword_overlap, calculate_feedback_score
+from relevance_check import calculate_semantic_similarity, calculate_keyword_overlap, calculate_feedback_score, calculate_nrs
 from llm import chat
 import pandas as pd
 import time
@@ -109,10 +109,12 @@ def conceptual_examples():
             semantic_score = calculate_semantic_similarity(context, st.session_state.generated_content)
             keyword_overlap = calculate_keyword_overlap(context, st.session_state.generated_content)
             feedback_score, _ = calculate_feedback_score(context, st.session_state.generated_content)
+            nrs = calculate_nrs(semantic_score, keyword_overlap, feedback_score)
             st.session_state.relevance_summary = {
-                "Semantic Similarity": f"{semantic_score:.2f}",
-                "Keyword Overlap": f"{keyword_overlap:.2%}",
-                "LLM Feedback Score": feedback_score if feedback_score else "N/A"
+                "NexusLearn Relevance Score (NRS)": f"{nrs:.3f} / 1.000",
+                "Semantic Similarity (α=0.5)": f"{semantic_score:.3f}",
+                "Keyword F1 Overlap (β=0.2)": f"{keyword_overlap:.3f}",
+                "LLM Feedback Score (γ=0.3)": f"{feedback_score}/10" if feedback_score else "N/A",
             }
 
         if st.session_state.relevance_summary:
@@ -141,10 +143,12 @@ def conceptual_examples():
         semantic_score = calculate_semantic_similarity(context, st.session_state.generated_content)
         keyword_overlap = calculate_keyword_overlap(context, st.session_state.generated_content)
         feedback_score, _ = calculate_feedback_score(context, st.session_state.generated_content)
+        nrs = calculate_nrs(semantic_score, keyword_overlap, feedback_score)
         st.session_state.relevance_summary = {
-            "Semantic Similarity": f"{semantic_score:.2f}",
-            "Keyword Overlap": f"{keyword_overlap:.2%}",
-            "LLM Feedback Score": feedback_score if feedback_score else "N/A"
+            "NexusLearn Relevance Score (NRS)": f"{nrs:.3f} / 1.000",
+            "Semantic Similarity (α=0.5)": f"{semantic_score:.3f}",
+            "Keyword F1 Overlap (β=0.2)": f"{keyword_overlap:.3f}",
+            "LLM Feedback Score (γ=0.3)": f"{feedback_score}/10" if feedback_score else "N/A",
         }
 
     if st.session_state.relevance_summary:
