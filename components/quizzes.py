@@ -33,6 +33,7 @@ def quizzes():
 
         st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Choose Difficulty Level</h3>", unsafe_allow_html=True)
         difficulty = st.radio("Difficulty Level:", ["easy", "medium", "hard"])
+        num_questions = st.slider("Number of questions:", min_value=5, max_value=10, value=7)
 
         if st.button("Generate Quiz"):
             with st.spinner("Retrieving relevant content and generating quiz..."):
@@ -41,7 +42,7 @@ def quizzes():
                     st.error("No indexed content found for this lecture. Please ask your trainer to re-upload the material.")
                     return
                 context = build_context(chunks)
-                quiz_questions, correct_answers = generate_quiz(context, difficulty)
+                quiz_questions, correct_answers = generate_quiz(context, difficulty, num_questions)
 
             if not quiz_questions:
                 st.error("Failed to generate quiz. Please try again.")
@@ -51,22 +52,14 @@ def quizzes():
             st.session_state.correct_answers = correct_answers
             st.session_state.selected_lecture = selected_title
             st.session_state.difficulty = difficulty
+            st.session_state.num_questions = num_questions
             st.session_state.submitted = False
             st.session_state.quiz_chunks = chunks
             st.session_state.quiz_context = context
             st.session_state.quiz_nrs = None
 
-        if st.session_state.get("quiz_chunks"):
-            with st.expander(f"📄 Sources ({len(st.session_state.quiz_chunks)} chunks used)"):
-                for chunk in st.session_state.quiz_chunks:
-                    meta = chunk.get("metadata") or {}
-                    if meta.get("source_type") == "pdf":
-                        label = f"Page {meta['page']}"
-                    else:
-                        label = f"Chunk {chunk['chunk_id'].split('_chunk_')[-1]}"
-                    st.caption(label)
-                    st.markdown(chunk["text"])
-                    st.divider()
+        if st.session_state.get("quiz_chunks") and st.session_state.get("submitted", False):
+            pass  # sources shown per question below
 
         # Display Quiz Form
         if "quiz_questions" in st.session_state and not st.session_state.get("submitted", False):
@@ -107,7 +100,19 @@ def quizzes():
         if st.session_state.get("submitted", False):
             st.markdown("<h3 style='color: #362f2f; font-weight: bold;'>Quiz Results</h3>", unsafe_allow_html=True)
             for idx, result in st.session_state.feedback.items():
-                st.write(f"Q{idx + 1}: {result}")
+                question = st.session_state.quiz_questions[idx]
+                st.write(f"**Q{idx + 1}: {question['question']}**")
+                st.write(f"{'✅' if result == 'Correct' else '❌'} {result}")
+                # Retrieve most relevant chunk for this specific question
+                chunks = retrieve(lecture_id, question["question"], top_k=1)
+                if chunks:
+                    chunk = chunks[0]
+                    meta = chunk.get("metadata") or {}
+                    label = f"Page {meta['page']}" if meta.get("source_type") == "pdf" else f"Chunk {chunk['chunk_id'].split('_chunk_')[-1]}"
+                    with st.expander(f"📄 Source: {label}"):
+                        st.caption(label)
+                        st.markdown(chunk["text"])
+                st.divider()
 
             nrs_data = st.session_state.get("quiz_nrs")
             if nrs_data:

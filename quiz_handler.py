@@ -4,7 +4,7 @@ from llm import chat
 BLOOM_LEVELS = ["remember", "understand", "apply", "analyze", "evaluate", "create"]
 
 
-def generate_quiz(context, difficulty):
+def generate_quiz(context, difficulty, num_questions=7):
     """
     Generate quiz questions grounded in RAG-retrieved context.
     Each question includes a bloom_level and topic tag.
@@ -22,15 +22,21 @@ def generate_quiz(context, difficulty):
         "hard": "evaluate, create"
     }
 
+    question_spec = {
+        "easy":   f"{num_questions - 2} MCQ single-answer (4 options each) and 2 True/False",
+        "medium":  f"{num_questions - 3} MCQ single-answer (4 options each), 2 MCQ multiple-answer (4 options each), and 1 True/False",
+        "hard":    f"{num_questions - 3} MCQ single-answer (4 options each), 2 MCQ multiple-answer (4 options each), and 1 True/False",
+    }
+
     prompt = f"""You are a teaching assistant. Based on the course material below, generate a quiz.
 
 Requirements:
 - Difficulty: {difficulty}
-- easy: MCQ (single correct answer) and True/False only
-- medium: include MCQ with multiple correct answers
-- hard: complex MCQ and True/False variations
+- Generate exactly: {question_spec[difficulty]}
+- MCQ questions MUST have exactly 4 distinct options — never use True/False as MCQ options
+- True/False questions MUST have exactly 2 options: ["True", "False"]
 - Tag each question with a bloom_level from: {bloom_guidance[difficulty]}
-- Tag each question with a short topic (2-4 words) derived from the material
+- Tag each question with a short topic (2-4 words) in lowercase derived from the material
 - Return ONLY a valid JSON array, no explanation, no markdown.
 
 Format:
@@ -38,10 +44,10 @@ Format:
   {{
     "question": "Question text",
     "type": "mcq_single | mcq_multiple | true_false",
-    "options": ["Option1", "Option2", "Option3"],
+    "options": ["Option1", "Option2", "Option3", "Option4"],
     "answer": "Correct answer or list of correct answers",
     "bloom_level": "remember | understand | apply | analyze | evaluate | create",
-    "topic": "short topic label"
+    "topic": "short topic label in lowercase"
   }}
 ]
 
@@ -64,6 +70,7 @@ Course Material:
         for q in quiz_questions:
             q.setdefault("bloom_level", "remember")
             q.setdefault("topic", "general")
+            q["topic"] = q["topic"].strip().lower()
             # true_false questions sometimes come back without options
             if q.get("type") == "true_false" and not q.get("options"):
                 q["options"] = ["True", "False"]
