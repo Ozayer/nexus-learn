@@ -8,6 +8,7 @@ from components.progress_tracking import progress_tracking
 from components.assignment import conceptual_assignments
 from components.feedback import feedback
 from components.flashcards import flashcards
+from components.chat import chat_with_material
 from db import init_database
 
 
@@ -52,6 +53,7 @@ page = st.sidebar.radio("Go to", [
     "Materials",
     "Studying lectures",
     "Flashcards",
+    "Chat",
     "Quiz",
     "Assignment",
     "Feedback"
@@ -68,6 +70,8 @@ elif page == "Studying lectures":
     conceptual_examples()
 elif page == "Flashcards":
     flashcards()
+elif page == "Chat":
+    chat_with_material()
 elif page == "Quiz":
     quizzes()
 elif page == "Assignment":
